@@ -1,6 +1,6 @@
 # Texto→Vídeo Open-Weights numa Única RTX 5090 — Estudo Controlado
 
-**Autor:** Marcelo Samoilenko ([GitHub @msamoilenko](https://github.com/msamoilenko) · [Infinity Retouch](https://infinityretouch.com/))
+**Autor:** Marcelo Samoilenko ([GitHub @msamoilenko](https://github.com/msamoilenko) · [Winserv](https://winserv.com.br/?utm_source=github&utm_medium=readme_pt&utm_campaign=rtx5090_video_study) — infraestrutura de TI · [Infinity Retouch](https://infinityretouch.com/?utm_source=github&utm_medium=readme_pt&utm_campaign=rtx5090_video_study) — software de retoque & IA · QA em estúdio comercial com [Sibele Costa](https://sibelecosta.com.br/?utm_source=github&utm_medium=readme_pt&utm_campaign=rtx5090_video_study))
 
 **Estudo prático de engenharia, com recibos e avaliação humana cega em movimento**, de modelos
 abertos de texto→vídeo — **LTX-2.5** (distilled int8, áudio nativo), **Wan 2.2** (TI2V-5B fp16,
@@ -10,7 +10,19 @@ a `2026-12-22`), totalizando **60 clipes gerados** (**43** no Estudo Controlado 
 rodadas exploratórias v1/v2) por **US\$ 6,50 de gasto total**, com todos os MP4s, CSVs de
 VRAM/potência a 500 ms, manifesto SHA-256 dos pesos, recibos e scorecard cego no repositório.
 
-[English](README.md) · [Relatório Estudo v3 (EN)](docs/study-v3-2026-12-22.md) · [Metodologia](docs/methodology.md) · [Custos vs APIs](docs/costs.md)
+[English](README.md) · [Relatório Estudo v3 (EN)](docs/study-v3-2026-12-22.md) · [Metodologia](docs/methodology.md) · [Custos vs APIs](docs/costs.md) · [Agent Skill (`SKILL.md`)](skills/rtx5090-open-video/SKILL.md)
+
+<p align="center">
+  <a href="docs/study-v3-2026-12-22.md">
+    <img src="docs/assets/v3_hero_video_wall.gif" alt="Estudo v3 Texto para Vídeo Open-Weights na RTX 5090 — Video Wall 2x2 nas 4 cenas" width="100%">
+  </a>
+</p>
+
+| `s1_portrait` — Retrato 85 mm Golden Hour ([MP4 2×2](benchmarks/study-v3-2026-12-21/v3_comparison_s1_portrait_s42_2x2.mp4)) | `s2_hands` — Mãos & Xícara 50 mm ([MP4 2×2](benchmarks/study-v3-2026-12-21/v3_comparison_s2_hands_s42_2x2.mp4)) |
+|---|---|
+| [![s1_portrait 4x6 grid](benchmarks/study-v3-2026-12-21/contactsheets/v3_grid_s1_portrait_s42.jpg)](benchmarks/study-v3-2026-12-21/v3_comparison_s1_portrait_s42_2x2.mp4) | [![s2_hands 4x6 grid](benchmarks/study-v3-2026-12-21/contactsheets/v3_grid_s2_hands_s42.jpg)](benchmarks/study-v3-2026-12-21/v3_comparison_s2_hands_s42_2x2.mp4) |
+| **`s3_walk` — Caminhada na Praia 35 mm ([MP4 2×2](benchmarks/study-v3-2026-12-21/v3_comparison_s3_walk_s42_2x2.mp4))** | **`s4_night` — Noite de Chuva & Neon 35 mm ([MP4 2×2](benchmarks/study-v3-2026-12-21/v3_comparison_s4_night_s42_2x2.mp4))** |
+| [![s3_walk 4x6 grid](benchmarks/study-v3-2026-12-21/contactsheets/v3_grid_s3_walk_s42.jpg)](benchmarks/study-v3-2026-12-21/v3_comparison_s3_walk_s42_2x2.mp4) | [![s4_night 4x6 grid](benchmarks/study-v3-2026-12-21/contactsheets/v3_grid_s4_night_s42.jpg)](benchmarks/study-v3-2026-12-21/v3_comparison_s4_night_s42_2x2.mp4) |
 
 ---
 
@@ -101,6 +113,7 @@ docs/reference/                  guia UI→API da Comfy-Org, object_info v0.49.0
 scripts/                         run_study_v3.py (orquestrador autônomo + watchdog),
                                  make_blind_pack.py (normalizador CBR + avaliador cego HTML),
                                  pick_strict.py (com gpu_max_power >= 575), vast_api.py, remote/
+skills/rtx5090-open-video/       SKILL.md instalável para Claude Code, Antigravity, Codex e Cursor
 receipts/                        snapshots JSON por instância Vast.ai (UTC e gasto)
 logs/                            log bruto do ComfyUI da sessão noturna v1
 ```
@@ -116,6 +129,21 @@ logs/                            log bruto do ComfyUI da sessão noturna v1
    `python3 scripts/run_study_v3.py --max-usd 3.00`
 5. Avalie o pacote cego no navegador (`blind_eval/review.html`) e destrave as métricas:
    `python3 scripts/make_blind_pack.py score benchmarks/study-v3-2026-12-21 ~/Downloads/SCORECARD.csv`
+
+## Usar como Agent Skill (`Claude Code` · `Antigravity` · `Codex` · `Cursor`)
+
+O runbook operacional com a escolha de modelo por custo/take útil, filtro `>= 575 W` na Vast.ai,
+`--use-sage-attention`, template de prompt sem duplicação de sujeito e duplo watchdog de teardown
+está pronto para instalação em [`skills/rtx5090-open-video/SKILL.md`](skills/rtx5090-open-video/SKILL.md):
+
+```bash
+# Instalar via CLI de skills
+npx skills add msamoilenko/rtx5090-open-video-study
+
+# Ou copiar direto do clone local:
+cp -r skills/rtx5090-open-video ~/.claude/skills/
+cp -r skills/rtx5090-open-video ~/.gemini/config/skills/
+```
 
 ## Limitações
 
@@ -138,7 +166,9 @@ logs/                            log bruto do ComfyUI da sessão noturna v1
   ([docs/reference/LICENSE-comfy-org](docs/reference/LICENSE-comfy-org)); pesos e vídeos gerados
   seguem a licença de cada modelo — veja [NOTICE.md](NOTICE.md).
 - **Disclosure de referral e afiliação**: estudo independente financiado por Marcelo Samoilenko
-  (fundador da [Infinity Retouch](https://infinityretouch.com/)), sem patrocínio ou revisão da
-  Vast.ai ou dos fabricantes dos modelos. Cadastros via https://cloud.vast.ai/?ref_id=924684
-  rendem 3% em créditos Vast.ai ao autor sem custo extra para você — veja
-  [DISCLOSURE.md](DISCLOSURE.md).
+  (fundador da [Winserv](https://winserv.com.br/?utm_source=github&utm_medium=readme_pt_footer&utm_campaign=rtx5090_video_study),
+  da [Infinity Retouch](https://infinityretouch.com/?utm_source=github&utm_medium=readme_pt_footer&utm_campaign=rtx5090_video_study)
+  e do estúdio [Sibele Costa](https://sibelecosta.com.br/?utm_source=github&utm_medium=readme_pt_footer&utm_campaign=rtx5090_video_study)),
+  sem patrocínio ou revisão da Vast.ai ou dos fabricantes dos modelos. Cadastros via
+  https://cloud.vast.ai/?ref_id=924684 rendem 3% em créditos Vast.ai ao autor sem custo extra para
+  você — veja [DISCLOSURE.md](DISCLOSURE.md).

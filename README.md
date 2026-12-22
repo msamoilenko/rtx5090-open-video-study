@@ -1,6 +1,6 @@
 # Open-Weights Text-to-Video on a Single RTX 5090 — Controlled Field Study
 
-**Author:** Marcelo Samoilenko ([GitHub @msamoilenko](https://github.com/msamoilenko) · [Infinity Retouch](https://infinityretouch.com/))
+**Author:** Marcelo Samoilenko ([GitHub @msamoilenko](https://github.com/msamoilenko) · [Infinity Retouch](https://infinityretouch.com/?utm_source=github&utm_medium=readme&utm_campaign=rtx5090_video_study) — photo & AI tools · [Winserv](https://winserv.com.br/?utm_source=github&utm_medium=readme&utm_campaign=rtx5090_video_study) — IT infrastructure · commercial studio QA with [Sibele Costa](https://sibelecosta.com.br/?utm_source=github&utm_medium=readme&utm_campaign=rtx5090_video_study))
 
 **A receipt-backed, blind-evaluated engineering study of open-weights text-to-video models** —
 **LTX-2.5** (distilled int8, native audio), **Wan 2.2** (TI2V-5B fp16, T2V-A14B fp8, and
@@ -10,7 +10,19 @@ producing **60 generated clips** (**43** in the controlled Study v3 + **17** in 
 rounds v1/v2) for **US\$ 6.50 total Vast.ai spend**, with every raw MP4, 500 ms VRAM/power CSV,
 SHA-256 checkpoint manifest, Vast contract receipt, and blind scorecard in the repository.
 
-[Português (pt-BR)](README.pt-BR.md) · [Controlled Study v3 Report](docs/study-v3-2026-12-22.md) · [Methodology](docs/methodology.md) · [Costs vs APIs](docs/costs.md)
+[Português (pt-BR)](README.pt-BR.md) · [Controlled Study v3 Report](docs/study-v3-2026-12-22.md) · [Methodology](docs/methodology.md) · [Costs vs APIs](docs/costs.md) · [Agent Skill (`SKILL.md`)](skills/rtx5090-open-video/SKILL.md)
+
+<p align="center">
+  <a href="docs/study-v3-2026-12-22.md">
+    <img src="docs/assets/v3_hero_video_wall.gif" alt="RTX 5090 Open-Weights Text-to-Video Study v3 — 4-Scene 2x2 Video Wall" width="100%">
+  </a>
+</p>
+
+| `s1_portrait` — 85 mm Golden-Hour Close-Up ([2×2 MP4](benchmarks/study-v3-2026-12-21/v3_comparison_s1_portrait_s42_2x2.mp4)) | `s2_hands` — 50 mm Barista Hands & Steam ([2×2 MP4](benchmarks/study-v3-2026-12-21/v3_comparison_s2_hands_s42_2x2.mp4)) |
+|---|---|
+| [![s1_portrait 4x6 grid](benchmarks/study-v3-2026-12-21/contactsheets/v3_grid_s1_portrait_s42.jpg)](benchmarks/study-v3-2026-12-21/v3_comparison_s1_portrait_s42_2x2.mp4) | [![s2_hands 4x6 grid](benchmarks/study-v3-2026-12-21/contactsheets/v3_grid_s2_hands_s42.jpg)](benchmarks/study-v3-2026-12-21/v3_comparison_s2_hands_s42_2x2.mp4) |
+| **`s3_walk` — 35 mm Beach Walk + Lateral Track ([2×2 MP4](benchmarks/study-v3-2026-12-21/v3_comparison_s3_walk_s42_2x2.mp4))** | **`s4_night` — 35 mm Rainy Neon Sidewalk ([2×2 MP4](benchmarks/study-v3-2026-12-21/v3_comparison_s4_night_s42_2x2.mp4))** |
+| [![s3_walk 4x6 grid](benchmarks/study-v3-2026-12-21/contactsheets/v3_grid_s3_walk_s42.jpg)](benchmarks/study-v3-2026-12-21/v3_comparison_s3_walk_s42_2x2.mp4) | [![s4_night 4x6 grid](benchmarks/study-v3-2026-12-21/contactsheets/v3_grid_s4_night_s42.jpg)](benchmarks/study-v3-2026-12-21/v3_comparison_s4_night_s42_2x2.mp4) |
 
 ---
 
@@ -103,6 +115,7 @@ docs/reference/                  upstream Comfy-Org UI→API guide, object_info 
 scripts/                         run_study_v3.py (autonomous orchestrator + watchdog),
                                  make_blind_pack.py (CBR normalizer + HTML blind rater),
                                  pick_strict.py (with gpu_max_power >= 575), vast_api.py, remote/
+skills/rtx5090-open-video/       installable SKILL.md runbook for Claude Code, Antigravity & Codex
 receipts/                        Vast.ai per-instance JSON snapshots (created/destroyed UTC & spend)
 logs/                            raw ComfyUI log from the exploratory night session
 ```
@@ -119,6 +132,21 @@ logs/                            raw ComfyUI log from the exploratory night sess
    *(Automatically selects a `verified` `>= 575 W` RTX 5090, validates PCIe H2D + SageAttention + ComfyUI startup, downloads & verifies all 17 checkpoints, runs `cold` / `warm_new_prompt` / `warm_same_prompt` with WebSocket telemetry, copies every clip incrementally, confirms `instances: null`, and builds `blind_eval/review.html`.)*
 5. Score the blind pack in your browser and unblind:
    `python3 scripts/make_blind_pack.py score benchmarks/study-v3-2026-12-21 ~/Downloads/SCORECARD.csv`
+
+## Use as an Agent Skill (`Claude Code` · `Antigravity` · `Codex` · `Cursor`)
+
+An installable operational runbook distilling Study v3's model routing, `>= 575 W` Vast.ai host
+screening, `--use-sage-attention`, prescriptive single-subject prompting, and dual teardown
+watchdogs lives at [`skills/rtx5090-open-video/SKILL.md`](skills/rtx5090-open-video/SKILL.md):
+
+```bash
+# Install via skills CLI (Claude Code / Cursor / Codex / Antigravity)
+npx skills add msamoilenko/rtx5090-open-video-study
+
+# Or copy directly from a local clone:
+cp -r skills/rtx5090-open-video ~/.claude/skills/
+cp -r skills/rtx5090-open-video ~/.gemini/config/skills/
+```
 
 ## Limitations
 
@@ -142,7 +170,9 @@ logs/                            raw ComfyUI log from the exploratory night sess
   generated video outputs remain subject to each model's upstream licence — see
   [NOTICE.md](NOTICE.md).
 - **Vast.ai referral & affiliation disclosure**: independent study self-funded by Marcelo
-  Samoilenko (founder of [Infinity Retouch](https://infinityretouch.com/)), not sponsored or
-  reviewed by Vast.ai or any model vendor. Signing up at https://cloud.vast.ai/?ref_id=924684
-  grants the author a 3% Vast.ai credit referral bonus at no extra cost to you — see
-  [DISCLOSURE.md](DISCLOSURE.md).
+  Samoilenko (founder of [Infinity Retouch](https://infinityretouch.com/?utm_source=github&utm_medium=readme_footer&utm_campaign=rtx5090_video_study),
+  [Winserv](https://winserv.com.br/?utm_source=github&utm_medium=readme_footer&utm_campaign=rtx5090_video_study),
+  and [Sibele Costa](https://sibelecosta.com.br/?utm_source=github&utm_medium=readme_footer&utm_campaign=rtx5090_video_study)),
+  not sponsored or reviewed by Vast.ai or any model vendor. Signing up at
+  https://cloud.vast.ai/?ref_id=924684 grants the author a 3% Vast.ai credit referral bonus at no
+  extra cost to you — see [DISCLOSURE.md](DISCLOSURE.md).

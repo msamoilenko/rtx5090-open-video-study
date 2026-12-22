@@ -20,8 +20,10 @@ Included in the published tree:
   `benchmarks/study-v3-2026-12-21/logs/`), and sanitized live session screenshots
   (`docs/assets/v3_session_*.png`, with macOS EXIF/XMP chunks and the third-party Vast host IPv4
   stripped)
-- Sanitized automation, blind-pack, and download scripts (`scripts/`), plus upstream Comfy-Org
-  reference material and MIT licence notice (`docs/reference/`)
+- Sanitized automation, blind-pack, and download scripts (`scripts/`), installable agent runbook
+  (`skills/rtx5090-open-video/SKILL.md`), auto-looping hero video wall
+  (`docs/assets/v3_hero_video_wall.gif`), plus upstream Comfy-Org reference material and MIT
+  licence notice (`docs/reference/`)
 
 Deliberately excluded before publication:
 

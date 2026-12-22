@@ -27,8 +27,11 @@ attached to the link). Always check Vast.ai's page for current terms.
 
 ## Other affiliations
 
-- **Marcelo Samoilenko** is the founder and owner of **Infinity Retouch**
-  (https://infinityretouch.com/), a commercial photo-retouching software site. No Infinity
-  Retouch product is sold or benchmarked in this repository; any external article or video that
-  connects both will state the relationship explicitly.
+- **Marcelo Samoilenko** is the founder/owner of:
+  - **Infinity Retouch** (https://infinityretouch.com/?utm_source=github&utm_medium=disclosure&utm_campaign=rtx5090_video_study) — commercial photo-retouching & AI imaging tools;
+  - **Winserv** (https://winserv.com.br/?utm_source=github&utm_medium=disclosure&utm_campaign=rtx5090_video_study) — IT infrastructure & engineering (*Winserv Tecnologia da Informação*);
+  - **Sibele Costa** (https://sibelecosta.com.br/?utm_source=github&utm_medium=disclosure&utm_campaign=rtx5090_video_study) — commercial photography studio whose real-world production workflow informs our visual and motion quality evaluations.
+- No product or service from Infinity Retouch, Winserv, or Sibele Costa is sold or benchmarked in
+  this repository; any external article or video connecting them will state the relationship
+  explicitly.
 - Third-party tools, workflow templates and model licences are listed in [NOTICE.md](NOTICE.md).
