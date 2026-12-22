@@ -18,7 +18,7 @@ Features:
   confirmation.
 
 Usage:
-  python3 scripts/run_study_v3.py --dry-run
+  python3 scripts/run_study_v3.py --dry-run   # writes 48 workflow JSONs to final/ & prints time estimates (no remote schema check)
   python3 scripts/run_study_v3.py [--max-usd 3.20]
 """
 import argparse
@@ -262,12 +262,17 @@ def find_matching_ssh_key(remote_authorized: str):
     return None
 
 
-def ssh_cmd(host, port, ssh_key, remote_script, timeout=120, via_stdin=False):
+def _kh_opts(kh_file: Path | None) -> list[str]:
+    if kh_file is not None:
+        return ["-o", "StrictHostKeyChecking=accept-new", "-o", f"UserKnownHostsFile={kh_file}"]
+    return ["-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null"]
+
+
+def ssh_cmd(host, port, ssh_key, remote_script, timeout=120, via_stdin=False, kh_file: Path | None = None):
     cmd = [
         "ssh",
         "-o", "BatchMode=yes",
-        "-o", "StrictHostKeyChecking=no",
-        "-o", "UserKnownHostsFile=/dev/null",
+        *_kh_opts(kh_file),
         "-o", "ConnectTimeout=15",
         "-o", "ServerAliveInterval=15",
         "-o", "ServerAliveCountMax=4",
@@ -282,12 +287,11 @@ def ssh_cmd(host, port, ssh_key, remote_script, timeout=120, via_stdin=False):
     return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
 
 
-def scp_to(host, port, ssh_key, local_path: Path, remote_path: str, timeout=120):
+def scp_to(host, port, ssh_key, local_path: Path, remote_path: str, timeout=120, kh_file: Path | None = None):
     cmd = [
         "scp", "-q",
         "-o", "BatchMode=yes",
-        "-o", "StrictHostKeyChecking=no",
-        "-o", "UserKnownHostsFile=/dev/null",
+        *_kh_opts(kh_file),
         "-o", "ConnectTimeout=15",
         "-P", str(port),
     ]
@@ -297,13 +301,12 @@ def scp_to(host, port, ssh_key, local_path: Path, remote_path: str, timeout=120)
     subprocess.run(cmd, check=True, timeout=timeout)
 
 
-def scp_from(host, port, ssh_key, remote_path: str, local_path: Path, timeout=180):
+def scp_from(host, port, ssh_key, remote_path: str, local_path: Path, timeout=180, kh_file: Path | None = None):
     local_path.parent.mkdir(parents=True, exist_ok=True)
     cmd = [
         "scp", "-q",
         "-o", "BatchMode=yes",
-        "-o", "StrictHostKeyChecking=no",
-        "-o", "UserKnownHostsFile=/dev/null",
+        *_kh_opts(kh_file),
         "-o", "ConnectTimeout=15",
         "-P", str(port),
     ]
@@ -501,7 +504,11 @@ def main():
     signal.signal(signal.SIGHUP, _on_term)
 
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dry-run", action="store_true", help="Generate all 48 workflows and schedule locally without calling Vast API")
+    ap.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Write all 48 workflow JSONs to final/ and print schedule estimates locally (no Vast API call or ComfyUI schema check)",
+    )
     ap.add_argument("--max-usd", type=float, default=3.20)
     args = ap.parse_args()
 
@@ -561,6 +568,7 @@ def main():
     watchdog_proc = None
     preflight_data = None
     rent_t0 = None
+    kh_file = None
 
     try:
         for attempt_idx, (est2h, hourly, net_est, offer) in enumerate(candidates[:4], 1):
@@ -578,6 +586,9 @@ def main():
                 continue
 
             iid = int(c_d["new_contract"])
+            kh_file = Path(f"/tmp/vast_known_hosts_{iid}")
+            if kh_file.exists():
+                kh_file.unlink()
             rent_t0 = time.monotonic()
             hourly_rate = hourly
             net_cost_est = net_est
@@ -614,7 +625,7 @@ def main():
                 if inst.get("actual_status") == "running" and inst.get("ssh_host") and inst.get("ssh_port"):
                     ssh_host = inst["ssh_host"]
                     ssh_port = inst["ssh_port"]
-                    p = ssh_cmd(ssh_host, ssh_port, ssh_key, "echo SSH_READY", timeout=20)
+                    p = ssh_cmd(ssh_host, ssh_port, ssh_key, "echo SSH_READY", timeout=20, kh_file=kh_file)
                     if p.returncode == 0 and "SSH_READY" in p.stdout:
                         boot_ok = True
                         break
@@ -633,6 +644,7 @@ def main():
                 ssh_host, ssh_port, ssh_key,
                 f"/venv/main/bin/python - <<'PYEOF'\n{PREFLIGHT_REMOTE_PY}\nPYEOF",
                 timeout=90,
+                kh_file=kh_file,
             )
             m = re.search(r"PREFLIGHT_JSON:(\{.*\})", pf.stdout)
             if pf.returncode != 0 or not m:
@@ -666,7 +678,7 @@ def main():
                 continue
 
             # Passed hardware pre-flight; now verify ComfyUI clean restart BEFORE downloading 118 GB!
-            mkdir_p = ssh_cmd(ssh_host, ssh_port, ssh_key, "mkdir -p /root/bench/workflows /root/bench/results", timeout=30)
+            mkdir_p = ssh_cmd(ssh_host, ssh_port, ssh_key, "mkdir -p /root/bench/workflows /root/bench/results", timeout=30, kh_file=kh_file)
             use_sage_pf = bool(preflight_data.get("sage_kernel_ok"))
             flag_pf = "--use-sage-attention" if use_sage_pf else ""
             smoke_comfy = f"""
@@ -696,7 +708,7 @@ done
 cat /root/bench/comfy_preflight.log | tail -30
 exit 1
 """
-            psmoke = ssh_cmd(ssh_host, ssh_port, ssh_key, smoke_comfy, timeout=140, via_stdin=True)
+            psmoke = ssh_cmd(ssh_host, ssh_port, ssh_key, smoke_comfy, timeout=140, via_stdin=True, kh_file=kh_file)
             if psmoke.returncode != 0 or "PREFLIGHT_COMFY_UP" not in psmoke.stdout:
                 log(f"Pre-flight ComfyUI start failed on {iid}: {psmoke.stdout[-250:]} {psmoke.stderr[-250:]}")
                 if watchdog_proc:
@@ -718,15 +730,19 @@ exit 1
             raise SystemExit("Could not find an operational >=575W RTX 5090 host within 4 attempts")
 
         # Upload runner, downloader, and all 48 workflow JSONs
-        ssh_cmd(ssh_host, ssh_port, ssh_key, "mkdir -p /root/bench/workflows /root/bench/results", timeout=30)
-        scp_to(ssh_host, ssh_port, ssh_key, REPO / "scripts" / "remote" / "dl.sh", "/root/bench/dl.sh")
-        scp_to(ssh_host, ssh_port, ssh_key, REPO / "scripts" / "remote" / "run_one_v3.py", "/root/bench/run_one_v3.py")
+        ssh_cmd(ssh_host, ssh_port, ssh_key, "mkdir -p /root/bench/workflows /root/bench/results", timeout=30, kh_file=kh_file)
+        scp_to(ssh_host, ssh_port, ssh_key, REPO / "scripts" / "remote" / "dl.sh", "/root/bench/dl.sh", kh_file=kh_file)
+        scp_to(ssh_host, ssh_port, ssh_key, REPO / "scripts" / "remote" / "run_one_v3.py", "/root/bench/run_one_v3.py", kh_file=kh_file)
         # Also upload 4-step Lightning LoRAs in dl.sh
         for wf_file in sorted(final_dir.glob("*.json")):
-            scp_to(ssh_host, ssh_port, ssh_key, wf_file, f"/root/bench/workflows/{wf_file.name}")
+            scp_to(ssh_host, ssh_port, ssh_key, wf_file, f"/root/bench/workflows/{wf_file.name}", kh_file=kh_file)
 
         log("Starting 100% checkpoint + LoRA downloads before any benchmark run...")
-        expected_json = json.dumps(EXPECTED_SIZES)
+        manifest_entries = json.loads((STUDY_DIR / "checkpoints_sha256.json").read_text(encoding="utf-8"))
+        expected_manifest_json = json.dumps({
+            Path(e["relpath"]).name: {"size": e["size_bytes"], "sha256": e["sha256"]}
+            for e in manifest_entries
+        })
         dl_script = f"""
 set -e
 export LTX_CONFIRM_LICENSE=1
@@ -740,28 +756,40 @@ for lora in wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors wan2.2_t
 done
 sync
 /venv/main/bin/python - <<'PY'
-import glob, json, os, sys
+import glob, hashlib, json, os, sys
 root = "/opt/workspace-internal/ComfyUI/models"
-expected = json.loads({expected_json!r})
+expected = json.loads({expected_manifest_json!r})
 found = {{}}
 for p in sorted(glob.glob(root + "/**/*.safetensors", recursive=True)):
-    found[os.path.basename(p)] = os.path.getsize(p)
+    found[os.path.basename(p)] = p
 bad = []
-for name, exp_sz in sorted(expected.items()):
-    got_sz = found.get(name)
-    if got_sz != exp_sz:
-        bad.append((name, exp_sz, got_sz))
+for name, spec in sorted(expected.items()):
+    fp = found.get(name)
+    if not fp:
+        bad.append((name, "MISSING", None))
+        continue
+    got_sz = os.path.getsize(fp)
+    if got_sz != spec["size"]:
+        bad.append((name, f"SIZE {{got_sz}} != {{spec['size']}}", None))
+        continue
+    h = hashlib.sha256()
+    with open(fp, "rb") as f:
+        while chunk := f.read(16 * 1024 * 1024):
+            h.update(chunk)
+    dig = h.hexdigest()
+    if dig != spec["sha256"]:
+        bad.append((name, "SHA256_MISMATCH", dig))
 if bad:
-    print("SIZE_MISMATCH_OR_MISSING:", bad)
+    print("MANIFEST_VERIFICATION_FAILED:", bad)
     sys.exit(2)
-print("VERIFIED_FILES:", len(expected), "TOTAL_GB:", round(sum(expected.values())/1e9, 2))
+print("SHA256_VERIFIED_FILES:", len(expected), "TOTAL_GB:", round(sum(v["size"] for v in expected.values())/1e9, 2))
 PY
 """
         t_dl0 = time.monotonic()
-        p_dl = ssh_cmd(ssh_host, ssh_port, ssh_key, dl_script, timeout=1800, via_stdin=True)
+        p_dl = ssh_cmd(ssh_host, ssh_port, ssh_key, dl_script, timeout=2100, via_stdin=True, kh_file=kh_file)
         if p_dl.returncode != 0:
-            raise RuntimeError(f"Model download failed: {p_dl.stdout[-400:]} {p_dl.stderr[-400:]}")
-        log(f"All checkpoints downloaded & exact byte-sizes verified against SHA-256 manifest in {time.monotonic()-t_dl0:.1f}s: {p_dl.stdout.strip().splitlines()[-1]}")
+            raise RuntimeError(f"Model download/SHA-256 verification failed: {p_dl.stdout[-400:]} {p_dl.stderr[-400:]}")
+        log(f"All checkpoints downloaded & SHA-256 verified against manifest in {time.monotonic()-t_dl0:.1f}s: {p_dl.stdout.strip().splitlines()[-1]}")
 
         use_sage = bool(preflight_data.get("sage_kernel_ok"))
         # If SageAttention works, Hunyuan estimate drops ~45% so budget planner can schedule more Hunyuan seeds
@@ -800,7 +828,7 @@ echo "COMFY_TIMEOUT"
 cat /root/bench/comfy_{model_tag}.log | tail -30
 exit 1
 """
-            pr = ssh_cmd(ssh_host, ssh_port, ssh_key, rcmd, timeout=160, via_stdin=True)
+            pr = ssh_cmd(ssh_host, ssh_port, ssh_key, rcmd, timeout=160, via_stdin=True, kh_file=kh_file)
             if pr.returncode != 0 or "COMFY_UP" not in pr.stdout:
                 raise RuntimeError(f"ComfyUI restart failed for {model_tag}: {pr.stdout} {pr.stderr}")
             log(f"Fresh ComfyUI started for {model_tag} (sage={sage_enabled}): {pr.stdout.strip()}")
@@ -840,22 +868,22 @@ exit 1
                 f"/venv/main/bin/python /root/bench/run_one_v3.py "
                 f"/root/bench/workflows/{item['label']}.json {item['label']} {item['regime']} {item['timeout_sec']}"
             )
-            pr = ssh_cmd(ssh_host, ssh_port, ssh_key, run_cmd_str, timeout=item["timeout_sec"] + 90)
+            pr = ssh_cmd(ssh_host, ssh_port, ssh_key, run_cmd_str, timeout=item["timeout_sec"] + 90, kh_file=kh_file)
             if pr.returncode != 0:
                 log(f"ERROR on {item['label']}: rc={pr.returncode} out={pr.stdout[-300:]} err={pr.stderr[-300:]}")
                 if item["restart_comfy"] and current_model_sage:
                     log(f"Retrying {item['label']} with stock PyTorch SDPA fallback...")
                     current_model_sage = False
                     restart_comfy(item["model"] + "_sdpa", False)
-                    pr = ssh_cmd(ssh_host, ssh_port, ssh_key, run_cmd_str, timeout=item["timeout_sec"] + 90)
+                    pr = ssh_cmd(ssh_host, ssh_port, ssh_key, run_cmd_str, timeout=item["timeout_sec"] + 90, kh_file=kh_file)
                 if pr.returncode != 0:
                     continue
 
             # Pull JSON, VRAM CSV, and MP4 immediately
             local_json = res_dir / f"{item['label']}.json"
             local_vram = res_dir / f"vram_{item['label']}.csv"
-            scp_from(ssh_host, ssh_port, ssh_key, f"/root/bench/results/{item['label']}.json", local_json)
-            scp_from(ssh_host, ssh_port, ssh_key, f"/root/bench/results/vram_{item['label']}.csv", local_vram)
+            scp_from(ssh_host, ssh_port, ssh_key, f"/root/bench/results/{item['label']}.json", local_json, kh_file=kh_file)
+            scp_from(ssh_host, ssh_port, ssh_key, f"/root/bench/results/vram_{item['label']}.csv", local_vram, kh_file=kh_file)
             rj = json.loads(local_json.read_text(encoding="utf-8"))
             remote_mp4 = (rj.get("output_files") or [None])[0]
             if not remote_mp4:
@@ -863,21 +891,21 @@ exit 1
                 continue
             clip_fn = Path(remote_mp4).name
             local_mp4 = clips_dir / clip_fn
-            scp_from(ssh_host, ssh_port, ssh_key, remote_mp4, local_mp4)
+            scp_from(ssh_host, ssh_port, ssh_key, remote_mp4, local_mp4, kh_file=kh_file)
 
             ok_clip, clip_msg = verify_clip_sanity(local_mp4)
             if not ok_clip and item["restart_comfy"] and current_model_sage:
                 log(f"WARNING: degenerate output under SageAttention ({clip_msg}); falling back to PyTorch SDPA for {item['model']}")
                 current_model_sage = False
                 restart_comfy(item["model"] + "_sdpa", False)
-                pr = ssh_cmd(ssh_host, ssh_port, ssh_key, run_cmd_str, timeout=item["timeout_sec"] + 90)
-                scp_from(ssh_host, ssh_port, ssh_key, f"/root/bench/results/{item['label']}.json", local_json)
-                scp_from(ssh_host, ssh_port, ssh_key, f"/root/bench/results/vram_{item['label']}.csv", local_vram)
+                pr = ssh_cmd(ssh_host, ssh_port, ssh_key, run_cmd_str, timeout=item["timeout_sec"] + 90, kh_file=kh_file)
+                scp_from(ssh_host, ssh_port, ssh_key, f"/root/bench/results/{item['label']}.json", local_json, kh_file=kh_file)
+                scp_from(ssh_host, ssh_port, ssh_key, f"/root/bench/results/vram_{item['label']}.csv", local_vram, kh_file=kh_file)
                 rj = json.loads(local_json.read_text(encoding="utf-8"))
                 remote_mp4 = rj["output_files"][0]
                 clip_fn = Path(remote_mp4).name
                 local_mp4 = clips_dir / clip_fn
-                scp_from(ssh_host, ssh_port, ssh_key, remote_mp4, local_mp4)
+                scp_from(ssh_host, ssh_port, ssh_key, remote_mp4, local_mp4, kh_file=kh_file)
                 ok_clip, clip_msg = verify_clip_sanity(local_mp4)
 
             wall_s = float(rj["wall_sec"])
@@ -929,11 +957,13 @@ exit 1
             for suffix in ("", "_sdpa"):
                 p_log = logs_dir / f"comfy_{m['key']}{suffix}.log"
                 try:
-                    scp_from(ssh_host, ssh_port, ssh_key, f"/root/bench/comfy_{m['key']}{suffix}.log", p_log, timeout=45)
+                    scp_from(ssh_host, ssh_port, ssh_key, f"/root/bench/comfy_{m['key']}{suffix}.log", p_log, timeout=45, kh_file=kh_file)
                 except Exception:
                     pass
 
     finally:
+        if kh_file and kh_file.exists():
+            kh_file.unlink()
         if watchdog_proc:
             watchdog_proc.kill()
         if iid:

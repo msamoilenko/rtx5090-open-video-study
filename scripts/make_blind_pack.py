@@ -2,10 +2,12 @@
 """Build a leak-proof blind evaluation pack and compute cost-per-usable-take.
 
 Subcommands:
-  prepare <study_dir>   Normalize clips to 1280x704 CBR 8 Mbps, strip audio & metadata,
+  prepare <study_dir> [--reuse-key]
+                        Normalize clips to 1280x704 CBR 8 Mbps, strip audio & metadata,
                         measure LTX-2.5 integrated LUFS (`ebur128`), emit shuffled
                         UUID/index clips + browser rater `blind_eval/review.html` +
-                        sealed key `blind_eval/.sealed_key.json` (mode 600).
+                        sealed key `blind_eval/.sealed_key.json`. Pass `--reuse-key`
+                        to reconstruct the exact committed blind filenames for a 2nd rater.
   score <study_dir> <scorecard.csv>
                         Unblind `scorecard.csv` against `.sealed_key.json` and print
                         per-model approval rate, regime timings, and cost per usable take.
@@ -211,7 +213,7 @@ render();
 """
 
 
-def cmd_prepare(study_dir: Path):
+def cmd_prepare(study_dir: Path, reuse_key: bool = False):
     prompts_cfg = json.loads((study_dir / "prompts.json").read_text(encoding="utf-8"))
     scene_prompts = {s["id"]: s["prompt"] for s in prompts_cfg["scenes"]}
     manifest_path = study_dir / "runs_manifest.json"
@@ -250,16 +252,28 @@ def cmd_prepare(study_dir: Path):
             w.writerows(audio_rows)
         print(f"Wrote {acsv} ({len(audio_rows)} audio clips)")
 
-    # Shuffle within each scene so scenes are grouped for side-by-side mental baseline while models/seeds are blind
-    rng.shuffle(entries)
-    entries.sort(key=lambda x: x[0]["scene"])
+    key_path = blind_dir / ".sealed_key.json"
+    existing_by_label = {}
+    if reuse_key and key_path.exists():
+        old_sealed = json.loads(key_path.read_text(encoding="utf-8"))
+        existing_by_label = {v["label"]: (bid, idx_pos) for idx_pos, (bid, v) in enumerate(old_sealed.items())}
+
+    if existing_by_label:
+        entries.sort(key=lambda x: existing_by_label[x[0]["label"]][1])
+    else:
+        # Shuffle within each scene so scenes are grouped for side-by-side mental baseline while models/seeds are blind
+        rng.shuffle(entries)
+        entries.sort(key=lambda x: x[0]["scene"])
 
     sealed = {}
     ui_items = []
     sizes = []
     for idx, (r, clip_path, info) in enumerate(entries, 1):
-        token = hashlib.sha256(f"{idx}-{rng.getrandbits(128)}".encode()).hexdigest()[:8]
-        blind_id = f"{r['scene']}_{idx:02d}_{token}"
+        if r["label"] in existing_by_label:
+            blind_id = existing_by_label[r["label"]][0]
+        else:
+            token = hashlib.sha256(f"{idx}-{rng.getrandbits(128)}".encode()).hexdigest()[:8]
+            blind_id = f"{r['scene']}_{idx:02d}_{token}"
         blind_fn = f"{blind_id}.mp4"
         dst = blind_dir / blind_fn
         normalize_blind_clip(clip_path, dst, info)
@@ -285,9 +299,8 @@ def cmd_prepare(study_dir: Path):
             "prompt": scene_prompts.get(r["scene"], ""),
         })
 
-    key_path = blind_dir / ".sealed_key.json"
     key_path.write_text(json.dumps(sealed, indent=1) + "\n", encoding="utf-8")
-    os.chmod(key_path, 0o600)
+    os.chmod(key_path, 0o644)
 
     (blind_dir / "review.html").write_text(
         HTML_TEMPLATE.replace("__ITEMS_JSON__", json.dumps(ui_items)),
@@ -319,7 +332,16 @@ def cmd_score(study_dir: Path, scorecard_path: Path):
             mot = int(row["motion"])
             cam = int(row["camera"])
             usable = int(subj == 1 and mot == 2)
-            rec = {**meta, "subject_ok": subj, "motion": mot, "camera": cam, "usable": usable, "notes": row.get("notes", "")}
+            acceptable_cam_ok = int(subj == 1 and mot >= 1 and cam >= 1)
+            rec = {
+                **meta,
+                "subject_ok": subj,
+                "motion": mot,
+                "camera": cam,
+                "usable": usable,
+                "acceptable_cam_ok": acceptable_cam_ok,
+                "notes": row.get("notes", ""),
+            }
             unblinded_rows.append(rec)
             by_model.setdefault(meta["model"], []).append(rec)
 
@@ -345,7 +367,7 @@ def main():
     sub = sys.argv[1]
     study_dir = Path(sys.argv[2]).resolve()
     if sub == "prepare":
-        cmd_prepare(study_dir)
+        cmd_prepare(study_dir, reuse_key=("--reuse-key" in sys.argv[3:]))
     elif sub == "score":
         cmd_score(study_dir, Path(sys.argv[3]).resolve())
     else:

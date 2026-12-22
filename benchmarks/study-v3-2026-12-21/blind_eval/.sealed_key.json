@@ -1,0 +1,432 @@
+{
+ "s1_portrait_01_a75587dd": {
+  "label": "v3_wan14b_lightning_s1_portrait_s1234",
+  "model": "wan14b_lightning",
+  "scene": "s1_portrait",
+  "seed": 1234,
+  "regime": "warm_same_prompt",
+  "wall_sec": 150.65,
+  "cost_usd": 0.027,
+  "blind_size_mb": 4.764
+ },
+ "s1_portrait_02_f904e7c3": {
+  "label": "v3_wan14b_lightning_s1_portrait_s2026",
+  "model": "wan14b_lightning",
+  "scene": "s1_portrait",
+  "seed": 2026,
+  "regime": "warm_same_prompt",
+  "wall_sec": 150.35,
+  "cost_usd": 0.027,
+  "blind_size_mb": 4.764
+ },
+ "s1_portrait_03_3b69af1f": {
+  "label": "v3_wan14b_lightning_s1_portrait_s42",
+  "model": "wan14b_lightning",
+  "scene": "s1_portrait",
+  "seed": 42,
+  "regime": "cold",
+  "wall_sec": 161.45,
+  "cost_usd": 0.029,
+  "blind_size_mb": 4.764
+ },
+ "s1_portrait_04_3684b37f": {
+  "label": "v3_hunyuan15_s1_portrait_s2026",
+  "model": "hunyuan15",
+  "scene": "s1_portrait",
+  "seed": 2026,
+  "regime": "warm_same_prompt",
+  "wall_sec": 760.38,
+  "cost_usd": 0.1365,
+  "blind_size_mb": 4.764
+ },
+ "s1_portrait_05_e46c4f27": {
+  "label": "v3_hunyuan15_s1_portrait_s1234",
+  "model": "hunyuan15",
+  "scene": "s1_portrait",
+  "seed": 1234,
+  "regime": "warm_same_prompt",
+  "wall_sec": 759.18,
+  "cost_usd": 0.1362,
+  "blind_size_mb": 4.767
+ },
+ "s1_portrait_06_3409b1b5": {
+  "label": "v3_wan5b_s1_portrait_s1234",
+  "model": "wan5b",
+  "scene": "s1_portrait",
+  "seed": 1234,
+  "regime": "warm_same_prompt",
+  "wall_sec": 110.63,
+  "cost_usd": 0.0199,
+  "blind_size_mb": 4.764
+ },
+ "s1_portrait_07_cc8de3dd": {
+  "label": "v3_wan5b_s1_portrait_s42",
+  "model": "wan5b",
+  "scene": "s1_portrait",
+  "seed": 42,
+  "regime": "cold",
+  "wall_sec": 120.17,
+  "cost_usd": 0.0216,
+  "blind_size_mb": 4.764
+ },
+ "s1_portrait_08_0da89ab3": {
+  "label": "v3_wan5b_s1_portrait_s2026",
+  "model": "wan5b",
+  "scene": "s1_portrait",
+  "seed": 2026,
+  "regime": "warm_same_prompt",
+  "wall_sec": 110.51,
+  "cost_usd": 0.0198,
+  "blind_size_mb": 4.764
+ },
+ "s1_portrait_09_b979b83e": {
+  "label": "v3_ltx25_s1_portrait_s42",
+  "model": "ltx25",
+  "scene": "s1_portrait",
+  "seed": 42,
+  "regime": "cold",
+  "wall_sec": 64.7,
+  "cost_usd": 0.0116,
+  "blind_size_mb": 4.764
+ },
+ "s1_portrait_10_d1701adb": {
+  "label": "v3_ltx25_s1_portrait_s2026",
+  "model": "ltx25",
+  "scene": "s1_portrait",
+  "seed": 2026,
+  "regime": "warm_same_prompt",
+  "wall_sec": 22.68,
+  "cost_usd": 0.0041,
+  "blind_size_mb": 4.764
+ },
+ "s1_portrait_11_34eafba0": {
+  "label": "v3_hunyuan15_s1_portrait_s42",
+  "model": "hunyuan15",
+  "scene": "s1_portrait",
+  "seed": 42,
+  "regime": "cold",
+  "wall_sec": 771.63,
+  "cost_usd": 0.1385,
+  "blind_size_mb": 4.764
+ },
+ "s1_portrait_12_5c4287ef": {
+  "label": "v3_ltx25_s1_portrait_s1234",
+  "model": "ltx25",
+  "scene": "s1_portrait",
+  "seed": 1234,
+  "regime": "warm_same_prompt",
+  "wall_sec": 22.95,
+  "cost_usd": 0.0041,
+  "blind_size_mb": 4.764
+ },
+ "s2_hands_13_a7cff0da": {
+  "label": "v3_wan5b_s2_hands_s42",
+  "model": "wan5b",
+  "scene": "s2_hands",
+  "seed": 42,
+  "regime": "warm_new_prompt",
+  "wall_sec": 110.73,
+  "cost_usd": 0.0199,
+  "blind_size_mb": 4.764
+ },
+ "s2_hands_14_6083bf0c": {
+  "label": "v3_ltx25_s2_hands_s42",
+  "model": "ltx25",
+  "scene": "s2_hands",
+  "seed": 42,
+  "regime": "warm_new_prompt",
+  "wall_sec": 26.3,
+  "cost_usd": 0.0047,
+  "blind_size_mb": 4.767
+ },
+ "s2_hands_15_dfba2ba9": {
+  "label": "v3_wan14b_lightning_s2_hands_s1234",
+  "model": "wan14b_lightning",
+  "scene": "s2_hands",
+  "seed": 1234,
+  "regime": "warm_same_prompt",
+  "wall_sec": 151.47,
+  "cost_usd": 0.0272,
+  "blind_size_mb": 4.764
+ },
+ "s2_hands_16_8e344224": {
+  "label": "v3_ltx25_s2_hands_s1234",
+  "model": "ltx25",
+  "scene": "s2_hands",
+  "seed": 1234,
+  "regime": "warm_same_prompt",
+  "wall_sec": 22.33,
+  "cost_usd": 0.004,
+  "blind_size_mb": 4.764
+ },
+ "s2_hands_17_02163ba1": {
+  "label": "v3_hunyuan15_s2_hands_s1234",
+  "model": "hunyuan15",
+  "scene": "s2_hands",
+  "seed": 1234,
+  "regime": "warm_new_prompt",
+  "wall_sec": 759.13,
+  "cost_usd": 0.1362,
+  "blind_size_mb": 4.764
+ },
+ "s2_hands_18_256fae12": {
+  "label": "v3_wan14b_lightning_s2_hands_s42",
+  "model": "wan14b_lightning",
+  "scene": "s2_hands",
+  "seed": 42,
+  "regime": "warm_new_prompt",
+  "wall_sec": 151.2,
+  "cost_usd": 0.0271,
+  "blind_size_mb": 4.764
+ },
+ "s2_hands_19_47376924": {
+  "label": "v3_hunyuan15_s2_hands_s42",
+  "model": "hunyuan15",
+  "scene": "s2_hands",
+  "seed": 42,
+  "regime": "warm_new_prompt",
+  "wall_sec": 759.01,
+  "cost_usd": 0.1362,
+  "blind_size_mb": 4.764
+ },
+ "s2_hands_20_ae688c73": {
+  "label": "v3_wan5b_s2_hands_s1234",
+  "model": "wan5b",
+  "scene": "s2_hands",
+  "seed": 1234,
+  "regime": "warm_same_prompt",
+  "wall_sec": 110.02,
+  "cost_usd": 0.0197,
+  "blind_size_mb": 4.764
+ },
+ "s2_hands_21_cdc0f615": {
+  "label": "v3_wan14b_lightning_s2_hands_s2026",
+  "model": "wan14b_lightning",
+  "scene": "s2_hands",
+  "seed": 2026,
+  "regime": "warm_same_prompt",
+  "wall_sec": 150.15,
+  "cost_usd": 0.0269,
+  "blind_size_mb": 4.764
+ },
+ "s2_hands_22_00fa86a0": {
+  "label": "v3_wan5b_s2_hands_s2026",
+  "model": "wan5b",
+  "scene": "s2_hands",
+  "seed": 2026,
+  "regime": "warm_same_prompt",
+  "wall_sec": 110.76,
+  "cost_usd": 0.0199,
+  "blind_size_mb": 4.764
+ },
+ "s2_hands_23_f3ca2df5": {
+  "label": "v3_ltx25_s2_hands_s2026",
+  "model": "ltx25",
+  "scene": "s2_hands",
+  "seed": 2026,
+  "regime": "warm_same_prompt",
+  "wall_sec": 22.5,
+  "cost_usd": 0.004,
+  "blind_size_mb": 4.764
+ },
+ "s3_walk_24_f30d950b": {
+  "label": "v3_ltx25_s3_walk_s2026",
+  "model": "ltx25",
+  "scene": "s3_walk",
+  "seed": 2026,
+  "regime": "warm_same_prompt",
+  "wall_sec": 22.96,
+  "cost_usd": 0.0041,
+  "blind_size_mb": 4.764
+ },
+ "s3_walk_25_1a5c4de8": {
+  "label": "v3_wan14b_lightning_s3_walk_s42",
+  "model": "wan14b_lightning",
+  "scene": "s3_walk",
+  "seed": 42,
+  "regime": "warm_new_prompt",
+  "wall_sec": 151.47,
+  "cost_usd": 0.0272,
+  "blind_size_mb": 4.764
+ },
+ "s3_walk_26_ff322699": {
+  "label": "v3_wan5b_s3_walk_s2026",
+  "model": "wan5b",
+  "scene": "s3_walk",
+  "seed": 2026,
+  "regime": "warm_same_prompt",
+  "wall_sec": 111.26,
+  "cost_usd": 0.02,
+  "blind_size_mb": 4.764
+ },
+ "s3_walk_27_5d1dfc65": {
+  "label": "v3_wan5b_s3_walk_s42",
+  "model": "wan5b",
+  "scene": "s3_walk",
+  "seed": 42,
+  "regime": "warm_new_prompt",
+  "wall_sec": 111.44,
+  "cost_usd": 0.02,
+  "blind_size_mb": 4.764
+ },
+ "s3_walk_28_109f44e6": {
+  "label": "v3_ltx25_s3_walk_s42",
+  "model": "ltx25",
+  "scene": "s3_walk",
+  "seed": 42,
+  "regime": "warm_new_prompt",
+  "wall_sec": 26.62,
+  "cost_usd": 0.0048,
+  "blind_size_mb": 4.764
+ },
+ "s3_walk_29_cb61e5ed": {
+  "label": "v3_wan14b_lightning_s3_walk_s2026",
+  "model": "wan14b_lightning",
+  "scene": "s3_walk",
+  "seed": 2026,
+  "regime": "warm_same_prompt",
+  "wall_sec": 151.66,
+  "cost_usd": 0.0272,
+  "blind_size_mb": 4.764
+ },
+ "s3_walk_30_6ebdfe0f": {
+  "label": "v3_wan5b_s3_walk_s1234",
+  "model": "wan5b",
+  "scene": "s3_walk",
+  "seed": 1234,
+  "regime": "warm_same_prompt",
+  "wall_sec": 111.55,
+  "cost_usd": 0.02,
+  "blind_size_mb": 4.764
+ },
+ "s3_walk_31_a00a80b6": {
+  "label": "v3_hunyuan15_s3_walk_s42",
+  "model": "hunyuan15",
+  "scene": "s3_walk",
+  "seed": 42,
+  "regime": "warm_new_prompt",
+  "wall_sec": 760.21,
+  "cost_usd": 0.1364,
+  "blind_size_mb": 4.843
+ },
+ "s3_walk_32_1857ab53": {
+  "label": "v3_wan14b_lightning_s3_walk_s1234",
+  "model": "wan14b_lightning",
+  "scene": "s3_walk",
+  "seed": 1234,
+  "regime": "warm_same_prompt",
+  "wall_sec": 151.22,
+  "cost_usd": 0.0271,
+  "blind_size_mb": 4.764
+ },
+ "s3_walk_33_a2d4f344": {
+  "label": "v3_ltx25_s3_walk_s1234",
+  "model": "ltx25",
+  "scene": "s3_walk",
+  "seed": 1234,
+  "regime": "warm_same_prompt",
+  "wall_sec": 22.82,
+  "cost_usd": 0.0041,
+  "blind_size_mb": 4.764
+ },
+ "s4_night_34_311ac360": {
+  "label": "v3_wan14b_lightning_s4_night_s2026",
+  "model": "wan14b_lightning",
+  "scene": "s4_night",
+  "seed": 2026,
+  "regime": "warm_same_prompt",
+  "wall_sec": 151.37,
+  "cost_usd": 0.0272,
+  "blind_size_mb": 4.764
+ },
+ "s4_night_35_877a7504": {
+  "label": "v3_ltx25_s4_night_s42",
+  "model": "ltx25",
+  "scene": "s4_night",
+  "seed": 42,
+  "regime": "warm_new_prompt",
+  "wall_sec": 26.04,
+  "cost_usd": 0.0047,
+  "blind_size_mb": 4.764
+ },
+ "s4_night_36_cbba8d83": {
+  "label": "v3_ltx25_s4_night_s1234",
+  "model": "ltx25",
+  "scene": "s4_night",
+  "seed": 1234,
+  "regime": "warm_same_prompt",
+  "wall_sec": 22.75,
+  "cost_usd": 0.0041,
+  "blind_size_mb": 4.764
+ },
+ "s4_night_37_cf83283d": {
+  "label": "v3_wan5b_s4_night_s42",
+  "model": "wan5b",
+  "scene": "s4_night",
+  "seed": 42,
+  "regime": "warm_new_prompt",
+  "wall_sec": 110.5,
+  "cost_usd": 0.0198,
+  "blind_size_mb": 4.764
+ },
+ "s4_night_38_86e425bc": {
+  "label": "v3_hunyuan15_s4_night_s42",
+  "model": "hunyuan15",
+  "scene": "s4_night",
+  "seed": 42,
+  "regime": "warm_new_prompt",
+  "wall_sec": 761.17,
+  "cost_usd": 0.1366,
+  "blind_size_mb": 4.764
+ },
+ "s4_night_39_290a8b80": {
+  "label": "v3_wan5b_s4_night_s2026",
+  "model": "wan5b",
+  "scene": "s4_night",
+  "seed": 2026,
+  "regime": "warm_same_prompt",
+  "wall_sec": 110.8,
+  "cost_usd": 0.0199,
+  "blind_size_mb": 4.764
+ },
+ "s4_night_40_37363fc5": {
+  "label": "v3_wan14b_lightning_s4_night_s42",
+  "model": "wan14b_lightning",
+  "scene": "s4_night",
+  "seed": 42,
+  "regime": "warm_new_prompt",
+  "wall_sec": 150.98,
+  "cost_usd": 0.0271,
+  "blind_size_mb": 4.764
+ },
+ "s4_night_41_0971b4a9": {
+  "label": "v3_wan14b_lightning_s4_night_s1234",
+  "model": "wan14b_lightning",
+  "scene": "s4_night",
+  "seed": 1234,
+  "regime": "warm_same_prompt",
+  "wall_sec": 150.85,
+  "cost_usd": 0.0271,
+  "blind_size_mb": 4.769
+ },
+ "s4_night_42_b00cc362": {
+  "label": "v3_wan5b_s4_night_s1234",
+  "model": "wan5b",
+  "scene": "s4_night",
+  "seed": 1234,
+  "regime": "warm_same_prompt",
+  "wall_sec": 110.27,
+  "cost_usd": 0.0198,
+  "blind_size_mb": 4.764
+ },
+ "s4_night_43_2041f444": {
+  "label": "v3_ltx25_s4_night_s2026",
+  "model": "ltx25",
+  "scene": "s4_night",
+  "seed": 2026,
+  "regime": "warm_same_prompt",
+  "wall_sec": 23.21,
+  "cost_usd": 0.0042,
+  "blind_size_mb": 4.764
+ }
+}

@@ -10,6 +10,6 @@ scripts/state.json
 .env.*
 known_hosts
 *.bundle
-benchmarks/*/blind_eval/
+benchmarks/*/blind_eval/*.mp4
 benchmarks/*/orchestrator_daemon.log
 benchmarks/*/orchestrator.pid

@@ -21,15 +21,21 @@ APIs stay symmetric:
 | Exploratory v1 (`night` + `beach` + CDI fail) | 4 | 9 | US\$ 1.1401 | US\$ 2.1445 | Incl. ~147 GB downloads + US\$ 0.0062 CDI fail + US\$ 0.0464 billing tick |
 | Exploratory `beach-v2` (PR, PyTorch SDPA) | 1 (`67197264`) | 8 | US\$ 0.7366 | US\$ 1.1985 | 75.5 min container life + ~116 GB downloaded |
 | Study v3 pre-flight screenings + SHA-256 capture | 4 (`67310598`..`908`) | 0 | US\$ 0.0000 | US\$ 0.8717 | 3 capped hosts (400/450/500 W) rejected in ~45 s each + 122.4 GB SHA-256 manifest capture on NY host |
-| **Study v3 production run (PA 575 W, SageAttention)** | **1 (`67315744`)** | **43** | **US\$ 1.5648** | **US\$ 2.2883** | **182.0 min container life (`US$ 0.64606/h`), 118.15 GB download (`17.4 min`), 43/43 clips succeeded** |
-| **Grand Total** | **10 contracts** | **60 clips** | **US\$ 3.4415** | **US\$ 6.5030** | **Overall all-in: US\$ 0.108 / generated clip** (`US$ 0.053 / clip` on the clean 43-clip v3 instance) |
+| **Study v3 production run (PA 575 W, SageAttention)** | **1 (`67315744`)** | **43** | **US\$ 1.5825** | **US\$ 2.2883** | **182.0 min container life (`US$ 0.64606/h`), `8,818.03 s` generation (`sum(cost_usd)`), 118.15 GB download (`17.4 min`)** |
+| **Grand Total** | **10 contracts** | **60 clips** | **US\$ 3.4592** | **US\$ 6.5030** | **Overall all-in: US\$ 0.108 / generated clip** (`US$ 0.053 / clip` on the clean 43-clip v3 instance) |
 
-*Receipt reconciliation note:* `receipts/state_study_v3_67310908.json` (`net_spent_usd: 0.7206`)
-and `receipts/state_study_v3_67315744.json` (`net_spent_usd: 2.2539`) query `/users/current/`
-3 seconds after `DELETE /instances/{id}/`; Vast.ai settles the final ~60 s billing tick shortly
-afterward (`3.5244 → 2.6527 = US$ 0.8717` before `67315744` booted, and
-`2.6527 → 0.3644 = US$ 2.2883` final settled deduction on `67315744`, matching `US$ 3.1600` total
-Study v3 spend).
+*Receipt & provenance reconciliation note:*
+- For the 2026-12-21 exploratory v1/v2 rounds, `receipts/state_{night,beach,failed_cdi}_*.json`
+  stored contract IDs and UTC timestamps only; their `credit_before → credit_after` account
+  deductions (`US$ 2.1445` and `US$ 1.1985`) were recorded contemporaneously in
+  `docs/{night,beach,beach-v2}-2026-12-21.md`.
+- For Study v3 (`2026-12-22`), `receipts/state_study_v3_67310908.json` (`net_spent_usd: 0.7206`)
+  and `receipts/state_study_v3_67315744.json` (`net_spent_usd: 2.2539`) queried `/users/current/`
+  3 seconds after `DELETE /instances/{id}/`. Vast.ai settles the final ~60 s billing tick shortly
+  afterward: the first settlement is directly visible inside `67315744`'s `credit_before`
+  (`3.5244 → 2.6527 = US$ 0.8717`), and the post-`67315744` settled balance observed on the Vast
+  account was `US$ 0.3644` (`2.6527 → 0.3644 = US$ 2.2883`, `US$ 0.0344` above the `+3 s` JSON
+  snapshot `US$ 2.2539`).
 
 ---
 
@@ -37,18 +43,18 @@ Study v3 spend).
 
 From Study v3's **43/43 leak-proof blind motion evaluation** ([docs/study-v3-2026-12-22.md](study-v3-2026-12-22.md)):
 
-| Model (`--use-sage-attention`) | Warm new-prompt time | Marginal GPU+disk cost / clip | Blind Commercial-Usable (`subj=1 & mot=2`) | **Marginal GPU Cost / Usable Take** | Blind Acceptable+ (`subj=1 & mot>=1`) | Marginal GPU Cost / Acceptable+ Take |
+| Model (`--use-sage-attention`) | Warm new-prompt time | Marginal GPU+disk cost / clip | Blind Commercial-Usable (`subj=1 & mot=2`, 95% CI) | **Marginal GPU Cost / Usable Take** | Blind Acceptable+ (`subj=1 & mot>=1 & cam>=1`) | Marginal GPU Cost / Acceptable+ Take |
 |---|---:|---:|---:|---:|---:|---:|
-| **LTX-2.5 distilled int8** (with stereo audio) | 26.3 s | **US\$ 0.0047** | **11/12 (91.7%)** | **US\$ 0.0052** | 12/12 (100.0%) | **US\$ 0.0047** |
-| **Wan 2.2 A14B fp8 + Lightning 4-step** | 151.2 s | **US\$ 0.0271** | **5/12 (41.7%)** | **US\$ 0.0651** | 8/12 (66.7%) | **US\$ 0.0407** |
-| **HunyuanVideo 1.5 720p fp16** | 760.0 s | **US\$ 0.1364** | **5/7 (71.4%)** | **US\$ 0.1909** | 6/7 (85.7%) | **US\$ 0.1591** |
-| **Wan 2.2 TI2V-5B fp16** | 110.9 s | **US\$ 0.0199** | **0/12 (0.0%)** | **∞ (0/12)** | 4/12 (33.3%) | **US\$ 0.0597** |
+| **LTX-2.5 distilled int8** (with stereo audio) | 26.3 s | **US\$ 0.0047** | **11/12 (91.7%)** `[65–99%]` | **US\$ 0.0052** | 12/12 (100.0%) | **US\$ 0.0047** |
+| **Wan 2.2 A14B fp8 + Lightning 4-step** | 151.2 s | **US\$ 0.0271** | **5/12 (41.7%)** `[19–68%]` | **US\$ 0.0651** | 8/12 (66.7%) | **US\$ 0.0407** |
+| **HunyuanVideo 1.5 720p fp16** | 760.0 s | **US\$ 0.1364** | **5/7 (71.4%)** `[36–92%]` | **US\$ 0.1909** | 5/7 (71.4%) | **US\$ 0.1909** |
+| **Wan 2.2 TI2V-5B fp16** | 110.9 s | **US\$ 0.0199** | **0/12 (0.0%)** `[0–24%]` | **N/A (0/12 observed)** | 3/12 (25.0%) | **US\$ 0.0796** |
 
 - **Why "cost per generated clip" misleads without blind rating:** `Wan 2.2 TI2V-5B` costs only
-  US\$ 0.020 per raw clip, yet delivered **0/12 commercial-usable clips** in motion (and cost
-  US\$ 0.060 even per minor-artefact clip), whereas `LTX-2.5` cost **US\$ 0.0052 per commercial
-  take** (and **~US\$ 0.03–0.05 per commercial take all-in** even if you rent a machine just to
-  download LTX-2.5's ~39 GB weights and generate 20 clips).
+  US\$ 0.020 per raw clip, yet delivered **0/12 commercial-usable clips** in motion (`p = 0.001`
+  vs LTX-2.5; and cost US\$ 0.080 even per camera-valid minor-artefact clip), whereas `LTX-2.5`
+  cost **US\$ 0.0052 per commercial take** (and **~US\$ 0.03–0.05 per commercial take all-in**
+  even if you rent a machine just to download LTX-2.5's ~39 GB weights and generate 20 clips).
 
 ---
 

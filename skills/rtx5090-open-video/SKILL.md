@@ -12,7 +12,7 @@ description: >-
 
 Empirical runbook derived from the 60-clip controlled field study and 43/43 blind motion evaluation
 in [`msamoilenko/rtx5090-open-video-study`](https://github.com/msamoilenko/rtx5090-open-video-study)
-([full Study v3 report](../../docs/study-v3-2026-12-22.md)).
+([full Study v3 report](https://github.com/msamoilenko/rtx5090-open-video-study/blob/main/docs/study-v3-2026-12-22.md)).
 
 ## 1. Choose the Right Model by Cost per Usable Take (Not Cost per Clip)
 
@@ -22,15 +22,15 @@ All timings below are measured on a verified **575 W RTX 5090 (`32,607 MiB`)** r
 
 | Use case | Recommended model | Warm time (`T_warm_prompt`) | Blind commercial pass (`subj=1 & mot=2`) | Marginal GPU cost / commercial take | Key constraint |
 |---|---|---:|---:|---:|---|
-| **Default production B-roll, full-body walking, lateral camera tracking, or ambient stereo audio** | **LTX-2.5 distilled int8** (8+3 stages) | **26.3 s** (`22.8 s` same-prompt seed sweep) | **11/12 (91.7%)** | **~US\$ 0.005** | Accept upstream `Lightricks/LTX-2.5` Community License (check commercial revenue tier). |
-| **Apache-2.0 commercial licence required (close-ups, portraits, hands/tabletop)** | **Wan 2.2 T2V-A14B fp8 + 4-step Lightning LoRA** | **151.2 s** | **5/6 (83%)** on close/medium (`5/12` overall) | **~US\$ 0.065** | **Never use for full-body walking** (`0/3` pass — 4-step distillation leaves feet sliding in place). |
-| **Hero close-up skin texture or low-light neon reflections when time allows** | **HunyuanVideo 1.5 720p fp16** (20 steps) | **760.0 s** (12.7 min) | **5/7 (71.4%)** | **~US\$ 0.191** | 37× costlier per take than LTX-2.5; verify Tencent jurisdictional exclusions ([NOTICE.md](../../NOTICE.md)). |
-| **Low-volume (< 15 clips/mo), 1080p+, or lip-sync dialogue** | **Commercial API / subscription** | — | — | — | 39–118 GB weight downloads outweigh GPU savings on tiny one-off jobs ([costs.md](../../docs/costs.md)). |
+| **Default production B-roll, full-body walking, lateral camera tracking, or ambient stereo audio** | **LTX-2.5 distilled int8** (8+3 stages) | **26.3 s** (`22.8 s` same-prompt seed sweep) | **11/12 (91.7%)** (95% CI `65–99%`) | **~US\$ 0.005** | Accept upstream `Lightricks/LTX-2.5` Community License (check commercial revenue tier). |
+| **Apache-2.0 commercial licence required (close-ups, portraits, hands/tabletop)** | **Wan 2.2 T2V-A14B fp8 + 4-step Lightning LoRA** | **151.2 s** | **5/6 (83%)** on close/medium (`5/12` overall, CI `19–68%`) | **~US\$ 0.065** | **Never use for full-body walking** (`0/3` pass — 4-step distillation leaves feet sliding in place). |
+| **Hero close-up skin texture or low-light neon reflections when time allows** | **HunyuanVideo 1.5 720p fp16** (20 steps) | **760.0 s** (12.7 min) | **5/7 (71.4%)** (95% CI `36–92%`, indistinguishable from LTX at `N=7`) | **~US\$ 0.191** | 37× costlier per take than LTX-2.5; verify Tencent jurisdictional exclusions ([NOTICE.md](https://github.com/msamoilenko/rtx5090-open-video-study/blob/main/NOTICE.md)). |
+| **Low-volume (< 15 clips/mo), 1080p+, or lip-sync dialogue** | **Commercial API / subscription** | — | — | — | 39–118 GB weight downloads outweigh GPU savings on tiny one-off jobs ([costs.md](https://github.com/msamoilenko/rtx5090-open-video-study/blob/main/docs/costs.md)). |
 
 > **Trap — do not pick `Wan 2.2 TI2V-5B fp16` from static keyframes:** it looks sharp on still
-> contact sheets and costs only US\$ 0.020/clip, but scored **0/12 commercial-usable** in blind
-> motion playback (blown highlights, hand morphing) and costs more per minor-artefact take
-> (US\$ 0.060) than both LTX-2.5 and Wan 14B + Lightning.
+> contact sheets and costs only US\$ 0.020/clip, but scored **0/12 commercial-usable** (95% Wilson
+> CI `0–24%`, exact McNemar `p = 0.001` vs LTX-2.5) in blind motion playback (blown highlights,
+> hand morphing) and costs more per minor-artefact take than both LTX-2.5 and Wan 14B + Lightning.
 
 ---
 
@@ -40,7 +40,7 @@ All timings below are measured on a verified **575 W RTX 5090 (`32,607 MiB`)** r
    3 of the first 4 cheapest `verified` RTX 5090 offers tested on Vast.ai were software-capped at
    **400 W, 450 W, and 500 W**. Always include `"gpu_max_power": {"gte": 575}` and
    `"verified": {"eq": true}` in `/api/v0/bundles/` queries (implemented in
-   [pick_strict.py](../../scripts/pick_strict.py)), alongside `reliability2 >= 0.99`,
+   [pick_strict.py](https://github.com/msamoilenko/rtx5090-open-video-study/blob/main/scripts/pick_strict.py)), alongside `reliability2 >= 0.99`,
    `disk_bw >= 1000`, `inet_down >= 500`, and `driver_version >= 580`.
 2. **Run a 30-second hardware & kernel pre-flight before downloading weights:**
    Before starting 39–118 GB checkpoint downloads, verify over SSH:
@@ -53,9 +53,10 @@ All timings below are measured on a verified **575 W RTX 5090 (`32,607 MiB`)** r
    If any gate fails, destroy the instance immediately (`< $0.01` cost) and pick the next offer.
 3. **Always launch ComfyUI with `--use-sage-attention`:**
    Stock `vastai/comfy:v0.49.0` falls back to PyTorch SDPA unless `--use-sage-attention` is passed
-   explicitly. Enabling it cuts RTX 5090 runtime by **23% to 43%** with zero workflow edits.
+   explicitly. Across comparable ~575–586 W RTX 5090 sessions (`beach-v2` SDPA → `Study v3`
+   `--use-sage-attention`), runtimes dropped **23% to 43%** with zero workflow edits.
 4. **Download & SHA-256 verify all checkpoints before timed/production queues:**
-   Verify `.safetensors` files against [checkpoints_sha256.json](../../benchmarks/study-v3-2026-12-21/checkpoints_sha256.json).
+   Verify `.safetensors` files against [checkpoints_sha256.json](https://github.com/msamoilenko/rtx5090-open-video-study/blob/main/benchmarks/study-v3-2026-12-21/checkpoints_sha256.json).
    Never run `wget` concurrently with generation (starves NVMe and PCIe offloading).
 
 ---
@@ -85,10 +86,10 @@ Single continuous 5-second shot, <35|50|85>mm lens, <framing & lighting>. Exactl
 - **Dual teardown protection:** before renting, spawn an independent detached deadline process
   that issues `DELETE https://console.vast.ai/api/v0/instances/<id>/` at `max_usd / hourly_rate`,
   and wrap your main runner in `try ... finally` that polls `GET /instances/<id>/` until
-  `"instances": null` is returned (see [run_study_v3.py](../../scripts/run_study_v3.py)). Copy
+  `"instances": null` is returned (see [run_study_v3.py](https://github.com/msamoilenko/rtx5090-open-video-study/blob/main/scripts/run_study_v3.py)). Copy
   each generated `.mp4` locally via `scp` immediately after completion so partial runs are never
   lost.
 - **QA in motion, never on stills alone:** inspect every candidate clip in loop playback (and check
   LTX-2.5 audio loudness via `ffmpeg -filter_complex ebur128=peak=true`). When comparing models or
-  prompts, normalize clips with [make_blind_pack.py](../../scripts/make_blind_pack.py) (`1280×704`
+  prompts, normalize clips with [make_blind_pack.py](https://github.com/msamoilenko/rtx5090-open-video-study/blob/main/scripts/make_blind_pack.py) (`1280×704`
   CBR `8 Mbps`, `-an -map_metadata -1`) to eliminate codec/resolution/audio bias.

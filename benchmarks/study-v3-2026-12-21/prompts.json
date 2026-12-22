@@ -1,8 +1,7 @@
 {
  "study_id": "study-v3-2026-12-21",
- "preregistered_utc": "2026-12-21T23:35:00Z",
+ "locked_utc": "2026-12-21T23:35:00Z",
  "max_budget_usd": 3.20,
- "hard_stop_usd": 3.14,
  "clip_spec": {
   "frames": 121,
   "fps": 24,

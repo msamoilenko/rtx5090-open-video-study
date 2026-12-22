@@ -1,15 +1,5 @@
 [
  {
-  "relpath": "checkpoints/v1-5-pruned-emaonly-fp16.safetensors",
-  "size_bytes": 2132696762,
-  "sha256": "e9476a13728cd75d8279f6ec8bad753a66a1957ca375a1464dc63b37db6e3916"
- },
- {
-  "relpath": "ckpt/v1-5-pruned-emaonly-fp16.safetensors",
-  "size_bytes": 2132696762,
-  "sha256": "e9476a13728cd75d8279f6ec8bad753a66a1957ca375a1464dc63b37db6e3916"
- },
- {
   "relpath": "diffusion_models/hunyuanvideo1.5_720p_t2v_fp16.safetensors",
   "size_bytes": 16653368128,
   "sha256": "4f05e2a31b51b7ddee3ef336d234e0932001cbdc85887da15451069fda3e1d05"

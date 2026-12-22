@@ -31,17 +31,17 @@ SHA-256 checkpoint manifest, Vast contract receipt, and blind scorecard in the r
 All clips: **121 frames · 24 fps · 5.04 s · 720p class** (`1280×704` Wan/LTX; `1280×720` Hunyuan),
 run on **one verified RTX 5090 host** (Pennsylvania, US; offer `66660834`, instance `67315744`;
 **575 W** power limit, **26.8 GB/s** pinned PCIe H2D, **US\$ 0.64606/h**, `--use-sage-attention`
-validated on boot, 100% of checkpoints SHA-256 verified before timing, fresh ComfyUI process
+validated on boot, all 17 checkpoints size-verified before timing against the [17-file SHA-256 manifest](benchmarks/study-v3-2026-12-21/checkpoints_sha256.json) captured 30 min prior, fresh ComfyUI process
 before each model's `cold` run). Before inspecting any filename or contact sheet, all **43 clips**
 were normalized to identical `1280×704` `8 Mbps` CBR silent MP4s (`4.76–4.84 MiB`, metadata
-stripped) and **scored blind in loop playback** across 4 stress-test scenes × 3 seeds (`42, 1234, 2026`).
+stripped; `8 px` top/bottom crop on `720p` Hunyuan to prevent aspect-ratio unblinding) and **scored blind in loop playback** across 4 stress-test scenes × 3 seeds (`42, 1234, 2026`).
 
-| Model (`--use-sage-attention`) | Clips (`N`) | `T_cold` (fresh process) | `T_warm_prompt` (new prompt) | `T_warm_seed` (same prompt) | Peak VRAM (`warm_prompt` / `warm_seed`) | Warm GPU cost / clip | Blind Commercial-Usable (`subj=1 & mot=2`) | **Marginal GPU Cost / Commercial-Usable Take** |
+| Model (`--use-sage-attention`) | Clips (`N`) | `T_cold` (fresh process) | `T_warm_prompt` (new prompt) | `T_warm_seed` (same prompt) | Peak VRAM (`warm_prompt` / `warm_seed`) | Warm GPU cost / clip | Blind Commercial-Usable (`subj=1 & mot=2`, 95% CI) | **Marginal GPU Cost / Commercial-Usable Take** |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **LTX-2.5 distilled int8** (+ stereo audio) | 12 | 64.7 s | **26.3 s** | 22.8 s | `31.2 / 28.0–29.0 GiB` | US\$ 0.0047 | **11/12 (91.7%)** | **US\$ 0.0052** (`28.7 s` GPU) |
-| **Wan 2.2 A14B fp8 + Lightning 4-step** | 12 | 161.5 s | **151.2 s** | 151.0 s | `29.3–29.8 / 24.2–25.5 GiB` | US\$ 0.0271 | **5/12 (41.7%)** | **US\$ 0.0651** (`6.0 min` GPU) |
-| **HunyuanVideo 1.5 720p fp16** | 7 | 771.6 s | **760.0 s** | 759.2 s | `31.3 / 31.3 GiB` | US\$ 0.1364 | **5/7 (71.4%)** | **US\$ 0.1909** (`17.7 min` GPU) |
-| **Wan 2.2 TI2V-5B fp16** | 12 | 120.2 s | **110.9 s** | 110.7 s | `27.7–29.0 / 24.6–25.7 GiB` | US\$ 0.0199 | **0/12 (0.0%)** | **∞ — 0/12 commercial** (`US$ 0.0597` @ `mot>=1`) |
+| **LTX-2.5 distilled int8** (+ stereo audio) | 12 | 64.7 s | **26.3 s** | 22.8 s | `31.2 / 28.0–29.0 GiB` | US\$ 0.0047 | **11/12 (91.7%)** `[65–99%]` | **US\$ 0.0052** (`28.7 s` GPU) |
+| **Wan 2.2 A14B fp8 + Lightning 4-step** | 12 | 161.5 s | **151.2 s** | 151.0 s | `29.3–29.8 / 24.2–25.5 GiB` | US\$ 0.0271 | **5/12 (41.7%)** `[19–68%]` | **US\$ 0.0651** (`6.0 min` GPU) |
+| **HunyuanVideo 1.5 720p fp16** | 7 | 771.6 s | **760.0 s** | 759.2 s | `31.3 / 31.3 GiB` | US\$ 0.1364 | **5/7 (71.4%)** `[36–92%]` | **US\$ 0.1909** (`17.7 min` GPU) |
+| **Wan 2.2 TI2V-5B fp16** | 12 | 120.2 s | **110.9 s** | 110.7 s | `27.7–29.0 / 24.6–25.7 GiB` | US\$ 0.0199 | **0/12 (0.0%)** `[0–24%]` | **N/A — 0/12 observed** (`US$ 0.0796` @ `mot>=1 & cam>=1`) |
 
 Full per-scene matrix (`s1_portrait`, `s2_hands`, `s3_walk`, `s4_night`), WebSocket per-node
 phase breakdown (`Text Encoder` vs `Sampler` vs `VAE`), and `ebur128` LUFS audio telemetry:
@@ -49,34 +49,38 @@ phase breakdown (`Text Encoder` vs `Sampler` vs `VAE`), and `ebur128` LUFS audio
 
 ### What stands out once confounds are removed
 
-1. **Blind motion evaluation flipped the static contact-sheet verdict on `Wan 2.2 TI2V-5B`:**
+1. **Blind motion evaluation flipped the static contact-sheet verdict on `Wan 2.2 TI2V-5B` (`0/12` observed, exact McNemar `p = 0.001` vs `LTX-2.5`):**
    On static 6-frame sheets, `Wan 5B` looked like a vibrant budget baseline. Watched blind in
-   motion, **0/12 clips** reached commercial quality (`8/12` broken motion/hands, `4/12` minor
-   artefacts). Even at the lenient `motion >= 1` bar (`33.3%`), it costs **US\$ 0.060 per
-   acceptable take** — more expensive than both `LTX-2.5` and `Wan 14B + Lightning`.
-2. **`LTX-2.5 distilled int8` won both speed and blind quality (`91.7%` commercial-usable at
-   US\$ 0.0052/usable take):** the only model to go `3/3` commercial-usable on full-body barefoot
-   beach walking with lateral camera tracking (`s3_walk`), `3/3` on golden-hour portrait
-   (`s1_portrait`) and rainy night (`s4_night`), and `2/3` commercial (`3/3` acceptable+) on
-   coffee-mug hand interaction (`s2_hands`), plus native stereo audio (`median -37.5 LUFS`).
+   motion, **0/12 clips** reached commercial quality (95% Wilson CI `0–24%`; `8/12` broken
+   motion/hands). Even at the camera-gated `motion >= 1 & cam >= 1` bar (`3/12 = 25%`), it costs
+   **US\$ 0.080 per acceptable take** — costlier than both `LTX-2.5` and `Wan 14B + Lightning`.
+2. **`LTX-2.5 distilled int8` paired top sample approval (`11/12 = 91.7%`, 95% CI `65–99%`) with
+   a `6×` to `29×` speed advantage (US\$ 0.0052/usable take):** the only model to go `3/3`
+   commercial-usable on full-body barefoot beach walking with lateral camera tracking (`s3_walk`),
+   `3/3` on golden-hour portrait (`s1_portrait`) and rainy night (`s4_night`), and `2/3`
+   commercial (`3/3` acceptable+) on coffee-mug hand interaction (`s2_hands`), plus native stereo
+   audio (`median -37.5 LUFS`).
 3. **Prescriptive subject counting (`"Exactly one person in frame ... no other people"`) achieved
    `43/43` (`100%`) single-person compliance across all models:** `Wan 14B + Lightning` (which
    duplicated subjects in free-form v1 prompts) went `12/12` on single-person count and `5/6`
    commercial on close/medium shots (`s1_portrait`, `s2_hands`), failing specifically on
-   full-body walking (`0/3` on `s3_walk`).
-4. **`HunyuanVideo 1.5` placed #2 in blind visual quality (`71.4%` commercial, `85.7%`
-   acceptable+),** delivering photographic skin and night lighting, but at **US\$ 0.191 /
-   usable take** (`37×` LTX-2.5's marginal GPU cost).
-5. **Enabling `--use-sage-attention` cut RTX 5090 generation time by 23–43%** versus stock
-   `vastai/comfy` PyTorch SDPA (`Wan 5B` `144 → 111 s`, `Wan 14B Lightning` `246 → 151 s`,
-   `Hunyuan 1.5` `1340 → 760 s`), with `< 1 s` warm variance.
+   full-body walking (`0/3` on `s3_walk`; paired two-sided McNemar vs LTX-2.5 `p = 0.070`).
+4. **`HunyuanVideo 1.5` (`5/7 = 71.4%`, 95% CI `36–92%`) is statistically indistinguishable from
+   `LTX-2.5` in visual pass rate at `N=7` (`6/7` vs `5/7` shared pairs, `p = 1.00`),** delivering
+   photographic skin and night lighting, but at **US\$ 0.191 / usable take** (`37×` LTX-2.5's
+   marginal GPU cost).
+5. **Cross-session runtime dropped 23–43% between stock `beach-v2` (PyTorch SDPA) and `Study v3`
+   (`--use-sage-attention`):** across ~575–586 W verified RTX 5090 hosts (`Wan 5B` `144 → 111 s`,
+   `Wan 14B Lightning` `246 → 151 s`, `Hunyuan 1.5` `1340 → 760 s`), with `< 1 s` warm variance
+   (cross-session comparison; intra-host A/B was not re-run under the US\$ 3.20 cap).
 6. **3 of 4 cheapest `verified` RTX 5090 offers on Vast.ai were silently power-capped at
    400–500 W:** our pre-flight gate rejected `400 W`, `450 W`, and `500 W` hosts before we added
    `"gpu_max_power": {"gte": 575}` directly to `scripts/pick_strict.py`.
 7. **Marginal vs all-in session cost:** on the 43-clip v3 production instance, pure GPU
-   generation was **US\$ 1.56** while total billed rental (including 17.4 min to download
-   118.15 GB) was **US\$ 2.29** (**US\$ 0.053/clip all-in**, or **US\$ 0.109 per commercial-usable
-   clip** pooled across all 4 models). Symmetric API comparison in [docs/costs.md](docs/costs.md).
+   generation was **US\$ 1.58** (`US$ 1.5825` across `8,818 s`) while total settled rental
+   (including 17.4 min to download 118.15 GB) was **US\$ 2.29** (**US\$ 0.053/clip all-in**, or
+   **US\$ 0.109 per commercial-usable clip** pooled across all 4 models). Symmetric API comparison
+   in [docs/costs.md](docs/costs.md).
 
 ---
 
@@ -125,11 +129,11 @@ logs/                            raw ComfyUI log from the exploratory night sess
 1. Save your Vast.ai API key (never commit it):
    `mkdir -p ~/.config/vastai && chmod 700 ~/.config/vastai && printf '%s\n' "$VAST_API_KEY" > ~/.config/vastai/vast_api_key && chmod 600 ~/.config/vastai/vast_api_key`
 2. Review and accept the upstream **LTX-2.x Community License** at `https://huggingface.co/Lightricks/LTX-2.5` (and review Tencent Hunyuan's jurisdictional terms in [NOTICE.md](NOTICE.md)).
-3. Preview the 48 generated API workflows and schedule without spending money:
+3. Write the 48 API workflow JSONs to `final/` and preview estimated runtimes without spending money (local schedule check only, no remote ComfyUI schema check):
    `python3 scripts/run_study_v3.py --dry-run`
 4. Run the full autonomous study with hard budget ceiling and dual teardown watchdogs:
    `python3 scripts/run_study_v3.py --max-usd 3.00`
-   *(Automatically selects a `verified` `>= 575 W` RTX 5090, validates PCIe H2D + SageAttention + ComfyUI startup, downloads & verifies all 17 checkpoints, runs `cold` / `warm_new_prompt` / `warm_same_prompt` with WebSocket telemetry, copies every clip incrementally, confirms `instances: null`, and builds `blind_eval/review.html`.)*
+   *(Automatically selects a `verified` `>= 575 W` RTX 5090, validates PCIe H2D + SageAttention + ComfyUI startup, downloads & SHA-256 verifies all 17 checkpoints, runs `cold` / `warm_new_prompt` / `warm_same_prompt` with WebSocket telemetry, copies every clip incrementally, confirms `instances: null`, and builds `blind_eval/review.html`. Use `make_blind_pack.py prepare benchmarks/study-v3-2026-12-21 --reuse-key` to reconstruct the exact committed blind pack for a second rater.)*
 5. Score the blind pack in your browser and unblind:
    `python3 scripts/make_blind_pack.py score benchmarks/study-v3-2026-12-21 ~/Downloads/SCORECARD.csv`
 
@@ -156,8 +160,11 @@ cp -r skills/rtx5090-open-video ~/.gemini/config/skills/
 - **Template-default hyperparameters & quantisation:** each model ran its official Comfy-Org
   template defaults (`int8` distilled 8+3 stages on LTX-2.5, `fp8` + 4-step LoRA on Wan A14B
   Lightning, `fp16` 20 steps on Wan 5B and Hunyuan 1.5; `1280×704` vs `1280×720`).
-- **Sample size per cell:** `12` clips per fast model (`4 scenes × 3 seeds`) and `7` clips for
-  `Hunyuan 1.5` distinguish large quality gaps (`11/12` vs `0/12`), not `< 15%` differences.
+- **Sample size & statistical power:** `12` clips per fast model (`4 scenes × 3 seeds`) and `7`
+  clips for `Hunyuan 1.5` clearly separate `LTX-2.5` from `Wan 5B` (`11/12` vs `0/12`, exact
+  McNemar `p = 0.001`), provide suggestive evidence against `Wan 14B + Lightning` (`p = 0.070`),
+  and do **not** separate `LTX-2.5` from `Hunyuan 1.5` in visual pass rate (`6/7` vs `5/7`,
+  `p = 1.00`). Qualitative failure notes were written post-unblinding.
 
 ## Licence, attribution and disclosure
 

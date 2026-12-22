@@ -34,8 +34,11 @@ it does not redistribute model weights. Upstream references below were recorded 
   accepting the LTX-2.x Community License (which includes revenue thresholds and competing-use
   restrictions for commercial entities). During the December 2026 sessions, the ComfyUI
   int8-convrot checkpoint files were pulled from `comfyicu/LTX-2.5`; exact byte sizes and
-  SHA-256 digests of all 19 `.safetensors` files used in Study v3 are recorded in
-  [benchmarks/study-v3-2026-12-21/checkpoints_sha256.json](benchmarks/study-v3-2026-12-21/checkpoints_sha256.json).
+  SHA-256 digests of all 17 `.safetensors` files (`118.15 GB`) used in Study v3 are recorded in
+  [benchmarks/study-v3-2026-12-21/checkpoints_sha256.json](benchmarks/study-v3-2026-12-21/checkpoints_sha256.json)
+  (hashed from the download URLs on instance `67310908` on `2026-12-22`, size-checked on
+  production instance `67315744`, and SHA-256 verified by `scripts/run_study_v3.py` on subsequent
+  runs).
   To reproduce LTX-2.5 runs, review and accept the upstream licence at `Lightricks/LTX-2.5`
   first; the download scripts in `scripts/remote/` require explicit opt-in
   (`LTX_CONFIRM_LICENSE=1`).

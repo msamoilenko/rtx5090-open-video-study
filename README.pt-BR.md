@@ -31,18 +31,20 @@ VRAM/potência a 500 ms, manifesto SHA-256 dos pesos, recibos e scorecard cego n
 Todos os clipes: **121 frames · 24 fps · 5,04 s · classe 720p** (`1280×704` Wan/LTX; `1280×720`
 Hunyuan), executados num **único host RTX 5090 `verified`** (Pensilvânia, EUA; oferta `66660834`,
 instância `67315744`; TDP **575 W**, PCIe H2D pinned **26,8 GB/s**, **US\$ 0,64606/h**,
-`--use-sage-attention` validado no boot, 100% dos checkpoints conferidos contra manifesto SHA-256
-antes de iniciar o relógio e restart limpo do ComfyUI antes do `cold` de cada modelo). Antes de
-ver nomes de arquivos ou grades, os **43 clipes** foram padronizados em MP4s mudos `1280×704`
-CBR `8 Mbps` (`4,76–4,84 MiB`, sem tags) e **avaliados às cegas em loop** em 4 cenas de estresse ×
-3 seeds (`42, 1234, 2026`).
+`--use-sage-attention` validado no boot, todos os 17 checkpoints verificados por tamanho exato
+antes de iniciar o relógio contra o [manifesto SHA-256 de 17 arquivos](benchmarks/study-v3-2026-12-21/checkpoints_sha256.json)
+capturado 30 min antes e restart limpo do ComfyUI antes do `cold` de cada modelo). Antes de ver
+nomes de arquivos ou grades, os **43 clipes** foram padronizados em MP4s mudos `1280×704` CBR
+`8 Mbps` (`4,76–4,84 MiB`, sem tags; crop simétrico de `8 px` topo/base no Hunyuan `720p` para não
+revelar o modelo pela resolução) e **avaliados às cegas em loop** em 4 cenas de estresse × 3 seeds
+(`42, 1234, 2026`).
 
-| Modelo (`--use-sage-attention`) | Clipes (`N`) | `T_cold` (processo limpo) | `T_warm_prompt` (novo prompt) | `T_warm_seed` (mesmo prompt) | Pico VRAM (`warm_prompt` / `warm_seed`) | Custo GPU warm / clipe | Aprovação Comercial Cega (`suj=1 & mov=2`) | **Custo Marginal GPU / Take Comercial** |
+| Modelo (`--use-sage-attention`) | Clipes (`N`) | `T_cold` (processo limpo) | `T_warm_prompt` (novo prompt) | `T_warm_seed` (mesmo prompt) | Pico VRAM (`warm_prompt` / `warm_seed`) | Custo GPU warm / clipe | Aprovação Comercial Cega (`suj=1 & mov=2`, IC 95%) | **Custo Marginal GPU / Take Comercial** |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **LTX-2.5 distilled int8** (+ áudio estéreo) | 12 | 64,7 s | **26,3 s** | 22,8 s | `31,2 / 28,0–29,0 GiB` | US\$ 0,0047 | **11/12 (91,7%)** | **US\$ 0,0052** (`28,7 s` GPU) |
-| **Wan 2.2 A14B fp8 + Lightning 4-step** | 12 | 161,5 s | **151,2 s** | 151,0 s | `29,3–29,8 / 24,2–25,5 GiB` | US\$ 0,0271 | **5/12 (41,7%)** | **US\$ 0,0651** (`6,0 min` GPU) |
-| **HunyuanVideo 1.5 720p fp16** | 7 | 771,6 s | **760,0 s** | 759,2 s | `31,3 / 31,3 GiB` | US\$ 0,1364 | **5/7 (71,4%)** | **US\$ 0,1909** (`17,7 min` GPU) |
-| **Wan 2.2 TI2V-5B fp16** | 12 | 120,2 s | **110,9 s** | 110,7 s | `27,7–29,0 / 24,6–25,7 GiB` | US\$ 0,0199 | **0/12 (0,0%)** | **∞ — 0/12 comercial** (`US$ 0,0597` c/ `mov>=1`) |
+| **LTX-2.5 distilled int8** (+ áudio estéreo) | 12 | 64,7 s | **26,3 s** | 22,8 s | `31,2 / 28,0–29,0 GiB` | US\$ 0,0047 | **11/12 (91,7%)** `[65–99%]` | **US\$ 0,0052** (`28,7 s` GPU) |
+| **Wan 2.2 A14B fp8 + Lightning 4-step** | 12 | 161,5 s | **151,2 s** | 151,0 s | `29,3–29,8 / 24,2–25,5 GiB` | US\$ 0,0271 | **5/12 (41,7%)** `[19–68%]` | **US\$ 0,0651** (`6,0 min` GPU) |
+| **HunyuanVideo 1.5 720p fp16** | 7 | 771,6 s | **760,0 s** | 759,2 s | `31,3 / 31,3 GiB` | US\$ 0,1364 | **5/7 (71,4%)** `[36–92%]` | **US\$ 0,1909** (`17,7 min` GPU) |
+| **Wan 2.2 TI2V-5B fp16** | 12 | 120,2 s | **110,9 s** | 110,7 s | `27,7–29,0 / 24,6–25,7 GiB` | US\$ 0,0199 | **0/12 (0,0%)** `[0–24%]` | **N/D — 0/12 observado** (`US$ 0,0796` c/ `mov>=1 & cam>=1`) |
 
 Matriz completa por cena (`s1_portrait`, `s2_hands`, `s3_walk`, `s4_night`), tempos por nó via
 WebSocket (`Text Encoder` / `Sampler` / `VAE`) e loudness em LUFS (`ebur128`):
@@ -50,36 +52,39 @@ WebSocket (`Text Encoder` / `Sampler` / `VAE`) e loudness em LUFS (`ebur128`):
 
 ### O que muda quando se eliminam os confundidores
 
-1. **A avaliação cega em movimento inverteu a impressão estática sobre o `Wan 2.2 TI2V-5B`:**
+1. **A avaliação cega em movimento inverteu a impressão estática sobre o `Wan 2.2 TI2V-5B` (`0/12` observado, McNemar exato `p = 0,001` vs `LTX-2.5`):**
    Nas contact sheets paradas do v1/v2, o `Wan 5B` parecia um ótimo baseline barato. Assistido às
-   cegas em movimento, **0 de 12 clipes** atingiu padrão comercial (`8/12` com movimento/mãos
-   quebrados, `4/12` com artefato leve). Mesmo aceitando `movimento >= 1` (`33,3%`), ele sai a
-   **US\$ 0,060 por take aceitável** — mais caro por take útil que o `LTX-2.5` e que o
-   `Wan 14B + Lightning`.
-2. **`LTX-2.5 distilled int8` liderou tanto em velocidade quanto em qualidade cega (`91,7%` de
-   aprovação comercial a US\$ 0,0052/take bom):** foi o único a fazer `3/3` comercial na
-   caminhada de corpo inteiro com câmera lateral (`s3_walk`), além de `3/3` em retrato golden
-   hour (`s1_portrait`), `3/3` na cena noturna de chuva (`s4_night`) e `2/3` comercial (`3/3`
-   aceitável+) em mãos com xícara (`s2_hands`), gerando ainda áudio estéreo sincronizado
-   (`mediana -37,5 LUFS`).
+   cegas em movimento, **0 de 12 clipes** atingiu padrão comercial (IC 95% de Wilson `0–24%`;
+   `8/12` com movimento/mãos quebrados). Mesmo no corte brando com câmera válida
+   (`mov>=1 & cam>=1`: `3/12 = 25%`), ele sai a **US\$ 0,080 por take aceitável** — mais caro por
+   take útil que o `LTX-2.5` e que o `Wan 14B + Lightning`.
+2. **`LTX-2.5 distilled int8` combinou o topo de aprovação da amostra (`11/12 = 91,7%`, IC 95%
+   `65–99%`) com vantagem de `6×` a `29×` em velocidade (US\$ 0,0052/take comercial):** único a
+   fazer `3/3` comercial na caminhada de corpo inteiro com câmera lateral (`s3_walk`), `3/3` em
+   retrato golden hour (`s1_portrait`) e noite de chuva (`s4_night`) e `2/3` comercial (`3/3`
+   aceitável+) em mãos com xícara (`s2_hands`), gerando áudio estéreo sincronizado (`mediana
+   -37,5 LUFS`).
 3. **Contagem prescritiva (`"Exactly one person in frame ... no other people"`) bateu `43/43`
    (`100%`) de sujeito único em todos os modelos:** o `Wan 14B + Lightning` (que duplicava
    mulheres nos prompts livres v1) acertou `12/12` em contagem e `5/6` comercial em planos
    fechados/médios (`s1_portrait`, `s2_hands`), mas falhou `0/3` em locomoção de corpo inteiro
-   (`s3_walk`, pés deslizando quase sem sair do lugar).
-4. **`HunyuanVideo 1.5` ficou em 2º em qualidade visual cega (`71,4%` comercial, `85,7%`
-   aceitável+),** ótimo em pele e luz noturna, porém a **US\$ 0,191 por take comercial** (`37×`
-   o custo marginal do LTX-2.5).
-5. **Habilitar `--use-sage-attention` reduziu os tempos na RTX 5090 em 23% a 43%** frente ao
-   PyTorch SDPA padrão da imagem (`Wan 5B` `144 → 111 s`, `Wan 14B Lightning` `246 → 151 s`,
-   `Hunyuan 1.5` `1340 → 760 s`), com variação warm `< 1 s`.
+   (`s3_walk`; McNemar bicaudal vs LTX-2.5 `p = 0,070`).
+4. **`HunyuanVideo 1.5` (`5/7 = 71,4%`, IC 95% `36–92%`) é estatisticamente indistinguível do
+   `LTX-2.5` em taxa de aprovação visual em `N=7` (`6/7` vs `5/7` nos pares comuns, `p = 1,00`),**
+   ótimo em pele e luz noturna, porém a **US\$ 0,191 por take comercial** (`37×` o custo marginal
+   do LTX-2.5).
+5. **Comparando sessões ~575–586 W (`beach-v2` SDPA → `Study v3` `--use-sage-attention`), os
+   tempos caíram 23% a 43%** (`Wan 5B` `144 → 111 s`, `Wan 14B Lightning` `246 → 151 s`,
+   `Hunyuan 1.5` `1340 → 760 s`), com variação warm `< 1 s` (comparação entre sessões; um A/B
+   intra-host não foi repetido dentro do teto de US\$ 3,20).
 6. **3 das 4 ofertas RTX 5090 `verified` mais baratas na Vast.ai tinham corte silencioso de TDP
    (400 W, 450 W e 500 W):** barradas pelo pré-voo antes de incluirmos `"gpu_max_power": {"gte": 575}`
    direto em `scripts/pick_strict.py`.
 7. **Custo marginal vs custo all-in da sessão:** na instância de produção do v3 (43 clipes), a
-   geração pura somou **US\$ 1,56** e a conta total da instância (com 17,4 min para baixar
-   118,15 GB) fechou em **US\$ 2,29** (**US\$ 0,053/clipe all-in**, ou **US\$ 0,109 por take
-   comercial** somando os 4 modelos). Comparação simétrica com APIs em [docs/costs.md](docs/costs.md).
+   geração pura somou **US\$ 1,58** (`US$ 1,5825` em `8.818 s`) e a conta liquidada da instância
+   (com 17,4 min para baixar 118,15 GB) fechou em **US\$ 2,29** (**US\$ 0,053/clipe all-in**, ou
+   **US\$ 0,109 por take comercial** somando os 4 modelos). Comparação simétrica com APIs em
+   [docs/costs.md](docs/costs.md).
 
 ---
 
@@ -123,11 +128,11 @@ logs/                            log bruto do ComfyUI da sessão noturna v1
 1. Grave sua chave da Vast.ai localmente (fora do repositório):
    `mkdir -p ~/.config/vastai && chmod 700 ~/.config/vastai && printf '%s\n' "$VAST_API_KEY" > ~/.config/vastai/vast_api_key && chmod 600 ~/.config/vastai/vast_api_key`
 2. Leia e aceite a licença upstream **LTX-2.x Community License** em `https://huggingface.co/Lightricks/LTX-2.5` (e confira as restrições jurisdicionais do Hunyuan em [NOTICE.md](NOTICE.md)).
-3. Valide localmente os 48 workflows e o cronograma sem gastar nada:
+3. Gere localmente os 48 JSONs de workflow em `final/` e confira estimativas de tempo sem gastar nada (não valida schema contra um servidor ComfyUI remoto):
    `python3 scripts/run_study_v3.py --dry-run`
-4. Dispare a corrida autônoma com teto de orçamento e duplo watchdog de destruição:
+4. Dispare a corrida autônoma com teto de orçamento, verificação SHA-256 dos 17 pesos e duplo watchdog de destruição:
    `python3 scripts/run_study_v3.py --max-usd 3.00`
-5. Avalie o pacote cego no navegador (`blind_eval/review.html`) e destrave as métricas:
+5. Avalie o pacote cego no navegador (`blind_eval/review.html`; use `make_blind_pack.py prepare benchmarks/study-v3-2026-12-21 --reuse-key` para recriar exatamente os mesmos 43 MP4s cegos para um 2º avaliador) e destrave as métricas:
    `python3 scripts/make_blind_pack.py score benchmarks/study-v3-2026-12-21 ~/Downloads/SCORECARD.csv`
 
 ## Usar como Agent Skill (`Claude Code` · `Antigravity` · `Codex` · `Cursor`)
@@ -153,8 +158,11 @@ cp -r skills/rtx5090-open-video ~/.gemini/config/skills/
 - **Hiperparâmetros e quantizações padrão dos templates oficiais:** `int8` distilled 8+3 estágios
   no LTX-2.5, `fp8` + LoRA 4 passos no Wan A14B Lightning, `fp16` 20 passos no Wan 5B e Hunyuan
   1.5 (`1280×704` vs `1280×720`).
-- **Tamanho amostral:** `12` clipes nos modelos rápidos e `7` no Hunyuan separam com clareza
-  diferenças grandes (`11/12` vs `0/12`), não diferenças finas `< 15%`.
+- **Tamanho amostral e poder estatístico:** `12` clipes nos modelos rápidos e `7` no Hunyuan
+  separam `LTX-2.5` do `Wan 5B` (`11/12` vs `0/12`, McNemar `p = 0,001`), dão evidência sugestiva
+  frente ao `Wan 14B + Lightning` (`p = 0,070`) e **não** separam `LTX-2.5` do `Hunyuan 1.5` em
+  taxa de aprovação visual (`6/7` vs `5/7`, `p = 1,00`). As descrições qualitativas de defeitos
+  foram anotadas pós-desblindagem.
 
 ## Licença, atribuição e disclosure
 

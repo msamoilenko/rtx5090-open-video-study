@@ -3,8 +3,8 @@
 A complete technical record of what ran, on which machine, and how every figure in this
 repository was measured by Marcelo Samoilenko on 2026-12-21 and 2026-12-22 (UTC). For the
 flagship controlled protocol (single 575 W host, `--use-sage-attention`, WebSocket per-node
-timing across 3 isolated regimes, SHA-256 checkpoint verification, and 43/43 leak-proof blind
-human motion evaluation), see **[docs/study-v3-2026-12-22.md](study-v3-2026-12-22.md)**.
+timing across 3 isolated regimes, 17-checkpoint SHA-256 manifest + exact byte-size verification,
+and 43/43 leak-proof blind human motion evaluation), see **[docs/study-v3-2026-12-22.md](study-v3-2026-12-22.md)**.
 
 ## Hosts and instances
 
@@ -39,8 +39,9 @@ human motion evaluation), see **[docs/study-v3-2026-12-22.md](study-v3-2026-12-2
     `logs/comfyui_night.log` records `WARNING[XFORMERS]: ... No module named 'mslk'`, and
     `--use-sage-attention` was not passed.
   - **Controlled Study v3 (2026-12-22):** **SageAttention** (`--use-sage-attention`), validated
-    numerically on boot against PyTorch SDPA on RTX 5090 (`max_abs_diff = 0.00867`), cutting
-    warm generation times by **23% to 43%** ([docs/study-v3-2026-12-22.md](study-v3-2026-12-22.md)).
+    numerically on boot against PyTorch SDPA on RTX 5090 (`max_abs_diff = 0.00867`); compared
+    across ~575–586 W sessions (`beach-v2` SDPA → `Study v3` SageAttention), warm generation
+    times were **23% to 43%** lower ([docs/study-v3-2026-12-22.md](study-v3-2026-12-22.md)).
 - UI → API workflow converter: `comfyui-workflow-to-api-converter-endpoint` v2.3.0.
 - Host NVIDIA drivers noted interactively from `nvidia-smi`: `620.70.06` (Texas), `620.85.02`
   (Italy), `595.99.02` (Puerto Rico); New Jersey driver was not recorded (`receipts/*.json`
