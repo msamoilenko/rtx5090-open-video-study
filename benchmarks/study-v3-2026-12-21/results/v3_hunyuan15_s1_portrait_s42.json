@@ -1,0 +1,361 @@
+{
+ "label": "v3_hunyuan15_s1_portrait_s42",
+ "regime": "cold",
+ "workflow": "/root/bench/workflows/v3_hunyuan15_s1_portrait_s42.json",
+ "nodes_total": 15,
+ "pre_vram": {
+  "used_mib": 523.0,
+  "total_mib": 32607.0,
+  "power_w": 65.19
+ },
+ "vram_summary": {
+  "samples": 1543,
+  "total_mib": 32607.0,
+  "start_mib": 523.0,
+  "peak_mib": 32067.0,
+  "end_mib": 803.0,
+  "start_gib": 0.511,
+  "peak_gib": 31.315,
+  "end_gib": 0.784,
+  "peak_power_w": 584.28,
+  "mean_power_w": 534.07
+ },
+ "status_str": "success",
+ "completed": true,
+ "wall_sec": 771.6293,
+ "history_span_sec": 771.623,
+ "submit_sec": 0.0054,
+ "prompt_id": "a2eee466-b0fb-4e52-a750-c4c98caaab3d",
+ "ws_cached_nodes": [],
+ "ws_executed_order": [
+  "10",
+  "124",
+  "12",
+  "128",
+  "130",
+  "11",
+  "93",
+  "44",
+  "132",
+  "131",
+  "129",
+  "127",
+  "8",
+  "101",
+  "102"
+ ],
+ "phase_buckets_sec": {
+  "text_encoder_sec": 6.4562,
+  "model_load_patch_sec": 1.4251,
+  "sampler_sec": 738.6768,
+  "vae_decode_sec": 20.8237,
+  "save_video_sec": 4.2305,
+  "other_sec": 0.0057
+ },
+ "node_durations_sec": {
+  "10:VAELoader": 1.3195,
+  "124:EmptyHunyuanVideo15Latent": 0.0012,
+  "12:UNETLoader": 0.0949,
+  "128:BasicScheduler": 0.0014,
+  "130:KSamplerSelect": 0.0009,
+  "11:DualCLIPLoader": 0.4197,
+  "93:CLIPTextEncode": 5.8448,
+  "44:CLIPTextEncode": 0.1917,
+  "132:ModelSamplingSD3": 0.0107,
+  "131:CFGGuider": 0.0017,
+  "129:RandomNoise": 0.0014,
+  "127:SamplerCustomAdvanced": 738.6759,
+  "8:VAEDecode": 20.8237,
+  "101:CreateVideo": 0.0016,
+  "102:SaveVideo": 4.2289
+ },
+ "output_files": [
+  "/opt/workspace-internal/ComfyUI/output/video/v3_hunyuan15_s1_portrait_s42_00001_.mp4"
+ ],
+ "execution_error": null,
+ "history": {
+  "prompt": [
+   0,
+   "a2eee466-b0fb-4e52-a750-c4c98caaab3d",
+   {
+    "11": {
+     "inputs": {
+      "clip_name1": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "clip_name2": "byt5_small_glyphxl_fp16.safetensors",
+      "type": "hunyuan_video_15",
+      "device": "default"
+     },
+     "class_type": "DualCLIPLoader",
+     "_meta": {
+      "title": "Load CLIP (Dual)"
+     }
+    },
+    "10": {
+     "inputs": {
+      "vae_name": "hunyuanvideo15_vae_fp16.safetensors"
+     },
+     "class_type": "VAELoader",
+     "_meta": {
+      "title": "Load VAE"
+     }
+    },
+    "8": {
+     "inputs": {
+      "samples": [
+       "127",
+       0
+      ],
+      "vae": [
+       "10",
+       0
+      ]
+     },
+     "class_type": "VAEDecode",
+     "_meta": {
+      "title": "VAE Decode"
+     }
+    },
+    "44": {
+     "inputs": {
+      "text": "One continuous 5-second shot. Exactly one person in frame: a close-up portrait of a 30-year-old woman with freckles and wavy chestnut hair outdoors at golden hour, wearing a linen shirt. She looks straight into the 85 mm lens, blinks naturally, turns her head slightly toward the warm rim light, and gives a subtle genuine smile as a gentle breeze moves strands of hair across her cheek. Soft bokeh foliage background, natural skin pores, no heavy makeup, no cuts, no text, no other people. Sound: soft evening breeze, rustling leaves, distant birds.",
+      "clip": [
+       "11",
+       0
+      ]
+     },
+     "class_type": "CLIPTextEncode",
+     "_meta": {
+      "title": "CLIP Text Encode (Positive Prompt)"
+     }
+    },
+    "12": {
+     "inputs": {
+      "unet_name": "hunyuanvideo1.5_720p_t2v_fp16.safetensors",
+      "weight_dtype": "default"
+     },
+     "class_type": "UNETLoader",
+     "_meta": {
+      "title": "Load Diffusion Model"
+     }
+    },
+    "93": {
+     "inputs": {
+      "text": "",
+      "clip": [
+       "11",
+       0
+      ]
+     },
+     "class_type": "CLIPTextEncode",
+     "_meta": {
+      "title": "CLIP Text Encode (Negative Prompt)"
+     }
+    },
+    "128": {
+     "inputs": {
+      "scheduler": "simple",
+      "steps": 20,
+      "denoise": 1.0,
+      "model": [
+       "12",
+       0
+      ]
+     },
+     "class_type": "BasicScheduler",
+     "_meta": {
+      "title": "BasicScheduler"
+     }
+    },
+    "129": {
+     "inputs": {
+      "noise_seed": 42
+     },
+     "class_type": "RandomNoise",
+     "_meta": {
+      "title": "RandomNoise"
+     }
+    },
+    "130": {
+     "inputs": {
+      "sampler_name": "euler"
+     },
+     "class_type": "KSamplerSelect",
+     "_meta": {
+      "title": "KSamplerSelect"
+     }
+    },
+    "131": {
+     "inputs": {
+      "cfg": 6.0,
+      "model": [
+       "132",
+       0
+      ],
+      "positive": [
+       "44",
+       0
+      ],
+      "negative": [
+       "93",
+       0
+      ]
+     },
+     "class_type": "CFGGuider",
+     "_meta": {
+      "title": "CFG Guider"
+     }
+    },
+    "132": {
+     "inputs": {
+      "shift": 7.0,
+      "model": [
+       "12",
+       0
+      ]
+     },
+     "class_type": "ModelSamplingSD3",
+     "_meta": {
+      "title": "ModelSamplingSD3"
+     }
+    },
+    "127": {
+     "inputs": {
+      "noise": [
+       "129",
+       0
+      ],
+      "guider": [
+       "131",
+       0
+      ],
+      "sampler": [
+       "130",
+       0
+      ],
+      "sigmas": [
+       "128",
+       0
+      ],
+      "latent_image": [
+       "124",
+       0
+      ]
+     },
+     "class_type": "SamplerCustomAdvanced",
+     "_meta": {
+      "title": "SamplerCustomAdvanced"
+     }
+    },
+    "102": {
+     "inputs": {
+      "filename_prefix": "video/v3_hunyuan15_s1_portrait_s42",
+      "format": "auto",
+      "video": [
+       "101",
+       0
+      ],
+      "format.codec": "h264"
+     },
+     "class_type": "SaveVideo",
+     "_meta": {
+      "title": "Save Video"
+     }
+    },
+    "101": {
+     "inputs": {
+      "fps": 24.0,
+      "bit_depth": "auto",
+      "color_space": "sRGB",
+      "chroma_subsampling": "auto",
+      "codec": "none",
+      "images": [
+       "8",
+       0
+      ]
+     },
+     "class_type": "CreateVideo",
+     "_meta": {
+      "title": "Create Video"
+     }
+    },
+    "124": {
+     "inputs": {
+      "width": 1280,
+      "height": 720,
+      "length": 121,
+      "batch_size": 1
+     },
+     "class_type": "EmptyHunyuanVideo15Latent",
+     "_meta": {
+      "title": "Empty Hunyuan Video 1.5 Latent"
+     }
+    }
+   },
+   {
+    "client_id": "studyv3-9ec4d4a87c",
+    "create_time": 1797945077653
+   },
+   [
+    "102"
+   ]
+  ],
+  "outputs": {
+   "102": {
+    "images": [
+     {
+      "filename": "v3_hunyuan15_s1_portrait_s42_00001_.mp4",
+      "subfolder": "video",
+      "type": "output",
+      "metadata": {
+       "kind": "video",
+       "width": 1280,
+       "height": 720,
+       "duration": 5.041666666666667,
+       "fps": 24.0,
+       "frame_count": 121
+      }
+     }
+    ],
+    "animated": [
+     true
+    ]
+   }
+  },
+  "status": {
+   "status_str": "success",
+   "completed": true,
+   "messages": [
+    [
+     "execution_start",
+     {
+      "prompt_id": "a2eee466-b0fb-4e52-a750-c4c98caaab3d",
+      "timestamp": 1797945077653
+     }
+    ],
+    [
+     "execution_cached",
+     {
+      "nodes": [],
+      "prompt_id": "a2eee466-b0fb-4e52-a750-c4c98caaab3d",
+      "timestamp": 1797945077658
+     }
+    ],
+    [
+     "execution_success",
+     {
+      "prompt_id": "a2eee466-b0fb-4e52-a750-c4c98caaab3d",
+      "timestamp": 1797945849276
+     }
+    ]
+   ]
+  },
+  "meta": {
+   "102": {
+    "node_id": "102",
+    "display_node": "102",
+    "parent_node": null,
+    "real_node_id": "102"
+   }
+  }
+ }
+}

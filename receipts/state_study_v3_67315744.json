@@ -1,0 +1,14 @@
+{
+ "instance_id": 67315744,
+ "offer_id": "66660834",
+ "geolocation": "Pennsylvania, US",
+ "hourly_gpu_plus_disk_usd": 0.64606,
+ "inet_down_cost_per_gb": 0.0026041666666666665,
+ "image": "vastai/comfy:v0.49.0-cuda-13.2-py312",
+ "disk": 160,
+ "credit_before": 2.652696677240015,
+ "created_utc": "2026-12-22T11:40:18.191000+00:00",
+ "destroyed_utc": "2026-12-22T14:42:18.286026+00:00",
+ "credit_after": 0.39875413784001523,
+ "net_spent_usd": 2.2539
+}

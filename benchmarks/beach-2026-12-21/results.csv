@@ -1,0 +1,5 @@
+key,name,steps,resolution,frames,fps,wall_s,peak_vram_mb,cost_usd
+ltx25_beach,LTX-2.5 distilled int8,8+3 (2 stages),1280x704,121,24,85.1,32020.0,0.0171
+wan5b_beach,Wan 2.2 TI2V-5B fp16,20,1280x704,121,24,177.3,31340.0,0.0356
+wan14b_lightning_beach,Wan 2.2 T2V-A14B fp8 + Lightning 4-step,4 (2+2),1280x704,121,24,267.5,32188.0,0.0537
+hunyuan15_beach,HunyuanVideo 1.5 720p T2V fp16,20,1280x720,121,24,1239.3,31106.0,0.3355

@@ -1,0 +1,307 @@
+{
+ "label": "v2_hunyuan15_s42",
+ "workflow": "/root/v2_hunyuan15_s42.json",
+ "nodes": 15,
+ "queue_before": {
+  "running": 0,
+  "pending": 0
+ },
+ "submit_code": 200,
+ "submit_t": 0.004361152648925781,
+ "prompt_id": "3070e814-e2b0-4925-8dce-9fd455d6d7a5",
+ "submit_response": {
+  "prompt_id": "3070e814-e2b0-4925-8dce-9fd455d6d7a5",
+  "number": 6,
+  "node_errors": {}
+ },
+ "history": {
+  "prompt": [
+   6,
+   "3070e814-e2b0-4925-8dce-9fd455d6d7a5",
+   {
+    "11": {
+     "inputs": {
+      "clip_name1": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "clip_name2": "byt5_small_glyphxl_fp16.safetensors",
+      "type": "hunyuan_video_15",
+      "device": "default"
+     },
+     "class_type": "DualCLIPLoader",
+     "_meta": {
+      "title": "Load CLIP (Dual)"
+     }
+    },
+    "10": {
+     "inputs": {
+      "vae_name": "hunyuanvideo15_vae_fp16.safetensors"
+     },
+     "class_type": "VAELoader",
+     "_meta": {
+      "title": "Load VAE"
+     }
+    },
+    "8": {
+     "inputs": {
+      "samples": [
+       "127",
+       0
+      ],
+      "vae": [
+       "10",
+       0
+      ]
+     },
+     "class_type": "VAEDecode",
+     "_meta": {
+      "title": "VAE Decode"
+     }
+    },
+    "44": {
+     "inputs": {
+      "text": "One continuous 5-second shot. Exactly one person in frame: a young woman with dark curly hair, wearing a light yellow summer dress.\n\nSetting: a bright tropical beach at midday - white sand in the foreground, turquoise water on the left, green palm trees on the right, a clear blue sky with a few seagulls.\n\nTimeline:\n0-1 s: she stands at the waterline, facing the camera, smiling. Wide shot from the knees up.\n1-3 s: she walks slowly toward the camera while gentle waves wash around her feet. The camera pulls back at the same speed, keeping the same framing.\n3-5 s: she stops, tilts her head and laughs. The camera pushes in to a close-up of her face.\n\nBright natural sunlight, realistic skin, natural motion, shallow depth of field, 35 mm lens. No cuts, no on-screen text, no other people. Sound: gentle waves, seagulls, light wind.",
+      "clip": [
+       "11",
+       0
+      ]
+     },
+     "class_type": "CLIPTextEncode",
+     "_meta": {
+      "title": "CLIP Text Encode (Positive Prompt)"
+     }
+    },
+    "12": {
+     "inputs": {
+      "unet_name": "hunyuanvideo1.5_720p_t2v_fp16.safetensors",
+      "weight_dtype": "default"
+     },
+     "class_type": "UNETLoader",
+     "_meta": {
+      "title": "Load Diffusion Model"
+     }
+    },
+    "93": {
+     "inputs": {
+      "text": "",
+      "clip": [
+       "11",
+       0
+      ]
+     },
+     "class_type": "CLIPTextEncode",
+     "_meta": {
+      "title": "CLIP Text Encode (Negative Prompt)"
+     }
+    },
+    "128": {
+     "inputs": {
+      "scheduler": "simple",
+      "steps": 20,
+      "denoise": 1.0,
+      "model": [
+       "12",
+       0
+      ]
+     },
+     "class_type": "BasicScheduler",
+     "_meta": {
+      "title": "BasicScheduler"
+     }
+    },
+    "129": {
+     "inputs": {
+      "noise_seed": 42
+     },
+     "class_type": "RandomNoise",
+     "_meta": {
+      "title": "RandomNoise"
+     }
+    },
+    "130": {
+     "inputs": {
+      "sampler_name": "euler"
+     },
+     "class_type": "KSamplerSelect",
+     "_meta": {
+      "title": "KSamplerSelect"
+     }
+    },
+    "131": {
+     "inputs": {
+      "cfg": 6.0,
+      "model": [
+       "132",
+       0
+      ],
+      "positive": [
+       "44",
+       0
+      ],
+      "negative": [
+       "93",
+       0
+      ]
+     },
+     "class_type": "CFGGuider",
+     "_meta": {
+      "title": "CFG Guider"
+     }
+    },
+    "132": {
+     "inputs": {
+      "shift": 7.0,
+      "model": [
+       "12",
+       0
+      ]
+     },
+     "class_type": "ModelSamplingSD3",
+     "_meta": {
+      "title": "ModelSamplingSD3"
+     }
+    },
+    "127": {
+     "inputs": {
+      "noise": [
+       "129",
+       0
+      ],
+      "guider": [
+       "131",
+       0
+      ],
+      "sampler": [
+       "130",
+       0
+      ],
+      "sigmas": [
+       "128",
+       0
+      ],
+      "latent_image": [
+       "124",
+       0
+      ]
+     },
+     "class_type": "SamplerCustomAdvanced",
+     "_meta": {
+      "title": "SamplerCustomAdvanced"
+     }
+    },
+    "102": {
+     "inputs": {
+      "filename_prefix": "video/v2_hunyuan15_s42",
+      "format": "auto",
+      "video": [
+       "101",
+       0
+      ],
+      "format.codec": "h264"
+     },
+     "class_type": "SaveVideo",
+     "_meta": {
+      "title": "Save Video"
+     }
+    },
+    "101": {
+     "inputs": {
+      "fps": 24.0,
+      "bit_depth": "auto",
+      "color_space": "sRGB",
+      "chroma_subsampling": "auto",
+      "codec": "none",
+      "images": [
+       "8",
+       0
+      ]
+     },
+     "class_type": "CreateVideo",
+     "_meta": {
+      "title": "Create Video"
+     }
+    },
+    "124": {
+     "inputs": {
+      "width": 1280,
+      "height": 720,
+      "length": 121,
+      "batch_size": 1
+     },
+     "class_type": "EmptyHunyuanVideo15Latent",
+     "_meta": {
+      "title": "Empty Hunyuan Video 1.5 Latent"
+     }
+    }
+   },
+   {
+    "client_id": "bench5090",
+    "create_time": 1797889415938
+   },
+   [
+    "102"
+   ]
+  ],
+  "outputs": {
+   "102": {
+    "images": [
+     {
+      "filename": "v2_hunyuan15_s42_00001_.mp4",
+      "subfolder": "video",
+      "type": "output",
+      "metadata": {
+       "kind": "video",
+       "width": 1280,
+       "height": 720,
+       "duration": 5.041666666666667,
+       "fps": 24.0,
+       "frame_count": 121
+      }
+     }
+    ],
+    "animated": [
+     true
+    ]
+   }
+  },
+  "status": {
+   "status_str": "success",
+   "completed": true,
+   "messages": [
+    [
+     "execution_start",
+     {
+      "prompt_id": "3070e814-e2b0-4925-8dce-9fd455d6d7a5",
+      "timestamp": 1797889415940
+     }
+    ],
+    [
+     "execution_cached",
+     {
+      "nodes": [],
+      "prompt_id": "3070e814-e2b0-4925-8dce-9fd455d6d7a5",
+      "timestamp": 1797889415949
+     }
+    ],
+    [
+     "execution_success",
+     {
+      "prompt_id": "3070e814-e2b0-4925-8dce-9fd455d6d7a5",
+      "timestamp": 1797890744118
+     }
+    ]
+   ]
+  },
+  "meta": {
+   "102": {
+    "node_id": "102",
+    "display_node": "102",
+    "parent_node": null,
+    "real_node_id": "102"
+   }
+  }
+ },
+ "status_str": "success",
+ "completed": true,
+ "t_end": 1797890746.2168245,
+ "wall_sec": 1330.2822632789612,
+ "vram_csv": "/root/bench/results/vram_v2_hunyuan15_s42.csv"
+}

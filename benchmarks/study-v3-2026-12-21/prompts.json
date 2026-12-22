@@ -1,0 +1,36 @@
+{
+ "study_id": "study-v3-2026-12-21",
+ "preregistered_utc": "2026-12-21T23:35:00Z",
+ "max_budget_usd": 3.20,
+ "hard_stop_usd": 3.14,
+ "clip_spec": {
+  "frames": 121,
+  "fps": 24,
+  "duration_sec": 5.0417,
+  "resolution_wan_ltx": "1280x704",
+  "resolution_hunyuan": "1280x720"
+ },
+ "seeds": [42, 1234, 2026],
+ "scenes": [
+  {
+   "id": "s1_portrait",
+   "focus": "Skin texture, facial identity stability, fine hair motion in wind",
+   "prompt": "One continuous 5-second shot. Exactly one person in frame: a close-up portrait of a 30-year-old woman with freckles and wavy chestnut hair outdoors at golden hour, wearing a linen shirt. She looks straight into the 85 mm lens, blinks naturally, turns her head slightly toward the warm rim light, and gives a subtle genuine smile as a gentle breeze moves strands of hair across her cheek. Soft bokeh foliage background, natural skin pores, no heavy makeup, no cuts, no text, no other people. Sound: soft evening breeze, rustling leaves, distant birds."
+  },
+  {
+   "id": "s2_hands",
+   "focus": "Five-finger hand anatomy, rigid-object grasp, rising steam physics",
+   "prompt": "One continuous 5-second shot. Exactly one person in frame: medium close-up of a barista with rolled-up sleeves standing behind a wooden counter in a sunlit cafe. With both hands clearly visible, he lifts a ceramic mug of hot coffee from a saucer, brings it toward his chest while thin steam rises from the cup, and sets it gently back down on the saucer. Crisp focus on hands and fingers, natural five-finger anatomy, warm morning window light, 50 mm lens, no cuts, no text, no other people. Sound: ceramic cup clinking softly on saucer, quiet cafe ambience."
+  },
+  {
+   "id": "s3_walk",
+   "focus": "Full-body barefoot gait, foot-ground contact, lateral camera parallax",
+   "prompt": "One continuous 5-second shot. Exactly one person in frame: full-body wide shot from head to shoes of a young woman in a yellow summer dress walking barefoot from left to right along wet sand at a sunny tropical shoreline. Gentle turquoise waves wash around her ankles as the camera tracks laterally beside her at walking speed, keeping her full body and footprints in frame with palm trees passing in the background. Bright midday sunlight, 35 mm lens, natural gait, no cuts, no text, no other people. Sound: gentle ocean waves on wet sand, seagulls, light coastal wind."
+  },
+  {
+   "id": "s4_night",
+   "focus": "Low-light temporal flicker, shadow dynamic range, specular wet reflections",
+   "prompt": "One continuous 5-second shot. Exactly one person in frame: medium shot of a man in a dark trench coat holding a transparent umbrella on a rainy neon-lit city sidewalk at night. He walks slowly toward the camera past glowing red and cyan shop signs reflected on wet asphalt puddles, pauses under a streetlight, and looks up as raindrops hit the clear umbrella canopy. Shallow depth of field, realistic skin tones under mixed neon light, 35 mm lens, no cuts, no text, no other people. Sound: steady rain tapping on umbrella plastic, wet footsteps, distant city traffic."
+  }
+ ]
+}

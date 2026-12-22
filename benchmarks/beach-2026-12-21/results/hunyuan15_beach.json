@@ -1,0 +1,307 @@
+{
+ "label": "hunyuan15_beach",
+ "workflow": "/root/beach_hunyuan15.json",
+ "nodes": 15,
+ "queue_before": {
+  "running": 0,
+  "pending": 0
+ },
+ "submit_code": 200,
+ "submit_t": 0.0028769969940185547,
+ "prompt_id": "f760bed8-cccd-4969-8ec0-2120f57a2388",
+ "submit_response": {
+  "prompt_id": "f760bed8-cccd-4969-8ec0-2120f57a2388",
+  "number": 0,
+  "node_errors": {}
+ },
+ "history": {
+  "prompt": [
+   0,
+   "f760bed8-cccd-4969-8ec0-2120f57a2388",
+   {
+    "11": {
+     "inputs": {
+      "clip_name1": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "clip_name2": "byt5_small_glyphxl_fp16.safetensors",
+      "type": "hunyuan_video_15",
+      "device": "default"
+     },
+     "class_type": "DualCLIPLoader",
+     "_meta": {
+      "title": "Load CLIP (Dual)"
+     }
+    },
+    "10": {
+     "inputs": {
+      "vae_name": "hunyuanvideo15_vae_fp16.safetensors"
+     },
+     "class_type": "VAELoader",
+     "_meta": {
+      "title": "Load VAE"
+     }
+    },
+    "8": {
+     "inputs": {
+      "samples": [
+       "127",
+       0
+      ],
+      "vae": [
+       "10",
+       0
+      ]
+     },
+     "class_type": "VAEDecode",
+     "_meta": {
+      "title": "VAE Decode"
+     }
+    },
+    "44": {
+     "inputs": {
+      "text": "Bright sunlit tropical beach at midday. A young woman in a light summer dress walks along the shoreline, laughing as gentle waves wash over her feet. Turquoise water, white sand, palm trees swaying in the breeze, seagulls in a clear blue sky. The camera tracks alongside her, then slowly pushes in. Natural sunlight, crisp detail, realistic skin, wind in her hair. Sound: waves breaking on the shore, seagulls, soft wind.",
+      "clip": [
+       "11",
+       0
+      ]
+     },
+     "class_type": "CLIPTextEncode",
+     "_meta": {
+      "title": "CLIP Text Encode (Positive Prompt)"
+     }
+    },
+    "12": {
+     "inputs": {
+      "unet_name": "hunyuanvideo1.5_720p_t2v_fp16.safetensors",
+      "weight_dtype": "default"
+     },
+     "class_type": "UNETLoader",
+     "_meta": {
+      "title": "Load Diffusion Model"
+     }
+    },
+    "93": {
+     "inputs": {
+      "text": "",
+      "clip": [
+       "11",
+       0
+      ]
+     },
+     "class_type": "CLIPTextEncode",
+     "_meta": {
+      "title": "CLIP Text Encode (Negative Prompt)"
+     }
+    },
+    "128": {
+     "inputs": {
+      "scheduler": "simple",
+      "steps": 20,
+      "denoise": 1.0,
+      "model": [
+       "12",
+       0
+      ]
+     },
+     "class_type": "BasicScheduler",
+     "_meta": {
+      "title": "BasicScheduler"
+     }
+    },
+    "129": {
+     "inputs": {
+      "noise_seed": 42
+     },
+     "class_type": "RandomNoise",
+     "_meta": {
+      "title": "RandomNoise"
+     }
+    },
+    "130": {
+     "inputs": {
+      "sampler_name": "euler"
+     },
+     "class_type": "KSamplerSelect",
+     "_meta": {
+      "title": "KSamplerSelect"
+     }
+    },
+    "131": {
+     "inputs": {
+      "cfg": 6.0,
+      "model": [
+       "132",
+       0
+      ],
+      "positive": [
+       "44",
+       0
+      ],
+      "negative": [
+       "93",
+       0
+      ]
+     },
+     "class_type": "CFGGuider",
+     "_meta": {
+      "title": "CFG Guider"
+     }
+    },
+    "132": {
+     "inputs": {
+      "shift": 7.0,
+      "model": [
+       "12",
+       0
+      ]
+     },
+     "class_type": "ModelSamplingSD3",
+     "_meta": {
+      "title": "ModelSamplingSD3"
+     }
+    },
+    "127": {
+     "inputs": {
+      "noise": [
+       "129",
+       0
+      ],
+      "guider": [
+       "131",
+       0
+      ],
+      "sampler": [
+       "130",
+       0
+      ],
+      "sigmas": [
+       "128",
+       0
+      ],
+      "latent_image": [
+       "124",
+       0
+      ]
+     },
+     "class_type": "SamplerCustomAdvanced",
+     "_meta": {
+      "title": "SamplerCustomAdvanced"
+     }
+    },
+    "102": {
+     "inputs": {
+      "filename_prefix": "video/beach_hunyuan",
+      "format": "auto",
+      "video": [
+       "101",
+       0
+      ],
+      "format.codec": "h264"
+     },
+     "class_type": "SaveVideo",
+     "_meta": {
+      "title": "Save Video"
+     }
+    },
+    "101": {
+     "inputs": {
+      "fps": 24.0,
+      "bit_depth": "auto",
+      "color_space": "sRGB",
+      "chroma_subsampling": "auto",
+      "codec": "none",
+      "images": [
+       "8",
+       0
+      ]
+     },
+     "class_type": "CreateVideo",
+     "_meta": {
+      "title": "Create Video"
+     }
+    },
+    "124": {
+     "inputs": {
+      "width": 1280,
+      "height": 720,
+      "length": 121,
+      "batch_size": 1
+     },
+     "class_type": "EmptyHunyuanVideo15Latent",
+     "_meta": {
+      "title": "Empty Hunyuan Video 1.5 Latent"
+     }
+    }
+   },
+   {
+    "client_id": "bench5090",
+    "create_time": 1797884606136
+   },
+   [
+    "102"
+   ]
+  ],
+  "outputs": {
+   "102": {
+    "images": [
+     {
+      "filename": "beach_hunyuan_00001_.mp4",
+      "subfolder": "video",
+      "type": "output",
+      "metadata": {
+       "kind": "video",
+       "width": 1280,
+       "height": 720,
+       "duration": 5.041666666666667,
+       "fps": 24.0,
+       "frame_count": 121
+      }
+     }
+    ],
+    "animated": [
+     true
+    ]
+   }
+  },
+  "status": {
+   "status_str": "success",
+   "completed": true,
+   "messages": [
+    [
+     "execution_start",
+     {
+      "prompt_id": "f760bed8-cccd-4969-8ec0-2120f57a2388",
+      "timestamp": 1797884606136
+     }
+    ],
+    [
+     "execution_cached",
+     {
+      "nodes": [],
+      "prompt_id": "f760bed8-cccd-4969-8ec0-2120f57a2388",
+      "timestamp": 1797884606143
+     }
+    ],
+    [
+     "execution_success",
+     {
+      "prompt_id": "f760bed8-cccd-4969-8ec0-2120f57a2388",
+      "timestamp": 1797885844233
+     }
+    ]
+   ]
+  },
+  "meta": {
+   "102": {
+    "node_id": "102",
+    "display_node": "102",
+    "parent_node": null,
+    "real_node_id": "102"
+   }
+  }
+ },
+ "status_str": "success",
+ "completed": true,
+ "t_end": 1797885845.478568,
+ "wall_sec": 1239.3452105522156,
+ "vram_csv": "/root/bench/results/vram_hunyuan15_beach.csv"
+}

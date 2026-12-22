@@ -1,0 +1,6 @@
+key,name,steps,resolution,frames,fps,wall_s,peak_vram_mb,cost_usd,cost_per_s
+wan5b,Wan 2.2 TI2V-5B fp16,20,1280x704,121,24,324.9,27774.0,0.0507,0.0101
+wan14b,Wan 2.2 T2V-A14B fp8,20 (10+10),1280x704,121,24,2355.3,30802.0,0.3678,0.073
+wan14b_lightning,Wan 2.2 T2V-A14B fp8 + Lightning 4-step,4 (2+2),1280x704,121,24,258.0,30600.0,0.0403,0.008
+hunyuan15,HunyuanVideo 1.5 720p T2V fp16,20,1280x720,121,24,1371.0,31802.0,0.2141,0.0425
+ltx25,LTX-2.5 distilled int8,8+3 (2 stages),1280x704,121,24,162.3,31942.0,0.0253,0.005

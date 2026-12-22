@@ -1,0 +1,9 @@
+key,kind,seed,wall_s,peak_vram_mb,cost_usd
+v2_ltx25_s42,ltx25,42,73.7,31938.0,0.0152
+v2_ltx25_s1234,ltx25,1234,27.2,28620.0,0.0056
+v2_wan5b_s42,wan5b,42,159.4,31838.0,0.0328
+v2_wan5b_s1234,wan5b,1234,144.2,26246.0,0.0297
+v2_wan14b_lightning_s42,wan14b_lightning,42,253.4,32102.0,0.0521
+v2_wan14b_lightning_s1234,wan14b_lightning,1234,246.0,24646.0,0.0506
+v2_hunyuan15_s42,hunyuan15,42,1330.3,32104.0,0.2737
+v2_hunyuan15_s1234,hunyuan15,1234,1345.8,32104.0,0.2769

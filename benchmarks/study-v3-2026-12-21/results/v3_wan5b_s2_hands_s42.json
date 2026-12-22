@@ -1,0 +1,306 @@
+{
+ "label": "v3_wan5b_s2_hands_s42",
+ "regime": "warm_new_prompt",
+ "workflow": "/root/bench/workflows/v3_wan5b_s2_hands_s42.json",
+ "nodes_total": 11,
+ "pre_vram": {
+  "used_mib": 13723.0,
+  "total_mib": 32607.0,
+  "power_w": 50.24
+ },
+ "vram_summary": {
+  "samples": 222,
+  "total_mib": 32607.0,
+  "start_mib": 13723.0,
+  "peak_mib": 29371.0,
+  "end_mib": 14811.0,
+  "start_gib": 13.401,
+  "peak_gib": 28.683,
+  "end_gib": 14.464,
+  "peak_power_w": 580.43,
+  "mean_power_w": 550.71
+ },
+ "status_str": "success",
+ "completed": true,
+ "wall_sec": 110.7271,
+ "history_span_sec": 110.418,
+ "submit_sec": 0.0033,
+ "prompt_id": "9fe78a45-11ff-4a90-aabf-4a3f651b40fb",
+ "ws_cached_nodes": [
+  "37",
+  "38",
+  "39",
+  "55",
+  "7",
+  "48"
+ ],
+ "ws_executed_order": [
+  "6",
+  "3",
+  "8",
+  "57",
+  "58"
+ ],
+ "phase_buckets_sec": {
+  "text_encoder_sec": 0.384,
+  "model_load_patch_sec": 0.0,
+  "sampler_sec": 93.5429,
+  "vae_decode_sec": 13.2045,
+  "save_video_sec": 3.5874,
+  "other_sec": 0.0
+ },
+ "node_durations_sec": {
+  "6:CLIPTextEncode": 0.384,
+  "3:KSampler": 93.5429,
+  "8:VAEDecode": 13.2045,
+  "57:CreateVideo": 0.0017,
+  "58:SaveVideo": 3.5857
+ },
+ "output_files": [
+  "/opt/workspace-internal/ComfyUI/output/video/v3_wan5b_s2_hands_s42_00001_.mp4"
+ ],
+ "execution_error": null,
+ "history": {
+  "prompt": [
+   3,
+   "9fe78a45-11ff-4a90-aabf-4a3f651b40fb",
+   {
+    "37": {
+     "inputs": {
+      "unet_name": "wan2.2_ti2v_5B_fp16.safetensors",
+      "weight_dtype": "default"
+     },
+     "class_type": "UNETLoader",
+     "_meta": {
+      "title": "Load Diffusion Model"
+     }
+    },
+    "38": {
+     "inputs": {
+      "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+      "type": "wan",
+      "device": "default"
+     },
+     "class_type": "CLIPLoader",
+     "_meta": {
+      "title": "Load CLIP"
+     }
+    },
+    "39": {
+     "inputs": {
+      "vae_name": "wan2.2_vae.safetensors"
+     },
+     "class_type": "VAELoader",
+     "_meta": {
+      "title": "Load VAE"
+     }
+    },
+    "8": {
+     "inputs": {
+      "samples": [
+       "3",
+       0
+      ],
+      "vae": [
+       "39",
+       0
+      ]
+     },
+     "class_type": "VAEDecode",
+     "_meta": {
+      "title": "VAE Decode"
+     }
+    },
+    "57": {
+     "inputs": {
+      "fps": 24.0,
+      "bit_depth": "auto",
+      "color_space": "sRGB",
+      "chroma_subsampling": "auto",
+      "codec": "none",
+      "images": [
+       "8",
+       0
+      ]
+     },
+     "class_type": "CreateVideo",
+     "_meta": {
+      "title": "Create Video"
+     }
+    },
+    "58": {
+     "inputs": {
+      "filename_prefix": "video/v3_wan5b_s2_hands_s42",
+      "format": "auto",
+      "video": [
+       "57",
+       0
+      ],
+      "format.codec": "auto"
+     },
+     "class_type": "SaveVideo",
+     "_meta": {
+      "title": "Save Video"
+     }
+    },
+    "55": {
+     "inputs": {
+      "width": 1280,
+      "height": 704,
+      "length": 121,
+      "batch_size": 1,
+      "vae": [
+       "39",
+       0
+      ]
+     },
+     "class_type": "Wan22ImageToVideoLatent",
+     "_meta": {
+      "title": "Wan22ImageToVideoLatent"
+     }
+    },
+    "7": {
+     "inputs": {
+      "text": "\u8272\u8c03\u8273\u4e3d\uff0c\u8fc7\u66dd\uff0c\u9759\u6001\uff0c\u7ec6\u8282\u6a21\u7cca\u4e0d\u6e05\uff0c\u5b57\u5e55\uff0c\u98ce\u683c\uff0c\u4f5c\u54c1\uff0c\u753b\u4f5c\uff0c\u753b\u9762\uff0c\u9759\u6b62\uff0c\u6574\u4f53\u53d1\u7070\uff0c\u6700\u5dee\u8d28\u91cf\uff0c\u4f4e\u8d28\u91cf\uff0cJPEG\u538b\u7f29\u6b8b\u7559\uff0c\u4e11\u964b\u7684\uff0c\u6b8b\u7f3a\u7684\uff0c\u591a\u4f59\u7684\u624b\u6307\uff0c\u753b\u5f97\u4e0d\u597d\u7684\u624b\u90e8\uff0c\u753b\u5f97\u4e0d\u597d\u7684\u8138\u90e8\uff0c\u7578\u5f62\u7684\uff0c\u6bc1\u5bb9\u7684\uff0c\u5f62\u6001\u7578\u5f62\u7684\u80a2\u4f53\uff0c\u624b\u6307\u878d\u5408\uff0c\u9759\u6b62\u4e0d\u52a8\u7684\u753b\u9762\uff0c\u6742\u4e71\u7684\u80cc\u666f\uff0c\u4e09\u6761\u817f\uff0c\u80cc\u666f\u4eba\u5f88\u591a\uff0c\u5012\u7740\u8d70",
+      "clip": [
+       "38",
+       0
+      ]
+     },
+     "class_type": "CLIPTextEncode",
+     "_meta": {
+      "title": "CLIP Text Encode (Negative Prompt)"
+     }
+    },
+    "6": {
+     "inputs": {
+      "text": "One continuous 5-second shot. Exactly one person in frame: medium close-up of a barista with rolled-up sleeves standing behind a wooden counter in a sunlit cafe. With both hands clearly visible, he lifts a ceramic mug of hot coffee from a saucer, brings it toward his chest while thin steam rises from the cup, and sets it gently back down on the saucer. Crisp focus on hands and fingers, natural five-finger anatomy, warm morning window light, 50 mm lens, no cuts, no text, no other people. Sound: ceramic cup clinking softly on saucer, quiet cafe ambience.",
+      "clip": [
+       "38",
+       0
+      ]
+     },
+     "class_type": "CLIPTextEncode",
+     "_meta": {
+      "title": "CLIP Text Encode (Positive Prompt)"
+     }
+    },
+    "3": {
+     "inputs": {
+      "seed": 42,
+      "steps": 20,
+      "cfg": 5.0,
+      "sampler_name": "uni_pc",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+       "48",
+       0
+      ],
+      "positive": [
+       "6",
+       0
+      ],
+      "negative": [
+       "7",
+       0
+      ],
+      "latent_image": [
+       "55",
+       0
+      ]
+     },
+     "class_type": "KSampler",
+     "_meta": {
+      "title": "KSampler"
+     }
+    },
+    "48": {
+     "inputs": {
+      "shift": 8.0,
+      "model": [
+       "37",
+       0
+      ]
+     },
+     "class_type": "ModelSamplingSD3",
+     "_meta": {
+      "title": "ModelSamplingSD3"
+     }
+    }
+   },
+   {
+    "client_id": "studyv3-2de94c23d7",
+    "create_time": 1797941913163
+   },
+   [
+    "58"
+   ]
+  ],
+  "outputs": {
+   "58": {
+    "images": [
+     {
+      "filename": "v3_wan5b_s2_hands_s42_00001_.mp4",
+      "subfolder": "video",
+      "type": "output",
+      "metadata": {
+       "kind": "video",
+       "width": 1280,
+       "height": 704,
+       "duration": 5.041666666666667,
+       "fps": 24.0,
+       "frame_count": 121
+      }
+     }
+    ],
+    "animated": [
+     true
+    ]
+   }
+  },
+  "status": {
+   "status_str": "success",
+   "completed": true,
+   "messages": [
+    [
+     "execution_start",
+     {
+      "prompt_id": "9fe78a45-11ff-4a90-aabf-4a3f651b40fb",
+      "timestamp": 1797941913164
+     }
+    ],
+    [
+     "execution_cached",
+     {
+      "nodes": [
+       "37",
+       "38",
+       "39",
+       "55",
+       "7",
+       "48"
+      ],
+      "prompt_id": "9fe78a45-11ff-4a90-aabf-4a3f651b40fb",
+      "timestamp": 1797941913166
+     }
+    ],
+    [
+     "execution_success",
+     {
+      "prompt_id": "9fe78a45-11ff-4a90-aabf-4a3f651b40fb",
+      "timestamp": 1797942023582
+     }
+    ]
+   ]
+  },
+  "meta": {
+   "58": {
+    "node_id": "58",
+    "display_node": "58",
+    "parent_node": null,
+    "real_node_id": "58"
+   }
+  }
+ }
+}

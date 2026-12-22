@@ -1,0 +1,8 @@
+{
+ "instance_id": 67197264,
+ "offer_id": "56881594",
+ "image": "vastai/comfy:v0.49.0-cuda-13.2-py312",
+ "disk": 200,
+ "created_utc": "2026-12-21T21:13:52.065739+00:00",
+ "destroyed_utc": "2026-12-21T22:29:20.569102+00:00"
+}

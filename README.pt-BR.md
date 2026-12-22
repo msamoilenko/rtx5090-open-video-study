@@ -1,0 +1,144 @@
+# Texto→Vídeo Open-Weights numa Única RTX 5090 — Estudo Controlado
+
+**Autor:** Marcelo Samoilenko ([GitHub @msamoilenko](https://github.com/msamoilenko) · [Infinity Retouch](https://infinityretouch.com/))
+
+**Estudo prático de engenharia, com recibos e avaliação humana cega em movimento**, de modelos
+abertos de texto→vídeo — **LTX-2.5** (distilled int8, áudio nativo), **Wan 2.2** (TI2V-5B fp16,
+T2V-A14B fp8 e T2V-A14B + LoRA Lightning de 4 passos) e **HunyuanVideo 1.5** (720p fp16) —
+rodando no ComfyUI v0.49.0 em instâncias **RTX 5090 (32 GiB)** alugadas na Vast.ai (`2026-12-21`
+a `2026-12-22`), totalizando **60 clipes gerados** (**43** no Estudo Controlado v3 + **17** nas
+rodadas exploratórias v1/v2) por **US\$ 6,50 de gasto total**, com todos os MP4s, CSVs de
+VRAM/potência a 500 ms, manifesto SHA-256 dos pesos, recibos e scorecard cego no repositório.
+
+[English](README.md) · [Relatório Estudo v3 (EN)](docs/study-v3-2026-12-22.md) · [Metodologia](docs/methodology.md) · [Custos vs APIs](docs/costs.md)
+
+---
+
+## Resultado principal — Estudo v3 (1 host 575 W · `--use-sage-attention` · 3 regimes · 43/43 avaliados às cegas em vídeo)
+
+Todos os clipes: **121 frames · 24 fps · 5,04 s · classe 720p** (`1280×704` Wan/LTX; `1280×720`
+Hunyuan), executados num **único host RTX 5090 `verified`** (Pensilvânia, EUA; oferta `66660834`,
+instância `67315744`; TDP **575 W**, PCIe H2D pinned **26,8 GB/s**, **US\$ 0,64606/h**,
+`--use-sage-attention` validado no boot, 100% dos checkpoints conferidos contra manifesto SHA-256
+antes de iniciar o relógio e restart limpo do ComfyUI antes do `cold` de cada modelo). Antes de
+ver nomes de arquivos ou grades, os **43 clipes** foram padronizados em MP4s mudos `1280×704`
+CBR `8 Mbps` (`4,76–4,84 MiB`, sem tags) e **avaliados às cegas em loop** em 4 cenas de estresse ×
+3 seeds (`42, 1234, 2026`).
+
+| Modelo (`--use-sage-attention`) | Clipes (`N`) | `T_cold` (processo limpo) | `T_warm_prompt` (novo prompt) | `T_warm_seed` (mesmo prompt) | Pico VRAM (`warm_prompt` / `warm_seed`) | Custo GPU warm / clipe | Aprovação Comercial Cega (`suj=1 & mov=2`) | **Custo Marginal GPU / Take Comercial** |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **LTX-2.5 distilled int8** (+ áudio estéreo) | 12 | 64,7 s | **26,3 s** | 22,8 s | `31,2 / 28,0–29,0 GiB` | US\$ 0,0047 | **11/12 (91,7%)** | **US\$ 0,0052** (`28,7 s` GPU) |
+| **Wan 2.2 A14B fp8 + Lightning 4-step** | 12 | 161,5 s | **151,2 s** | 151,0 s | `29,3–29,8 / 24,2–25,5 GiB` | US\$ 0,0271 | **5/12 (41,7%)** | **US\$ 0,0651** (`6,0 min` GPU) |
+| **HunyuanVideo 1.5 720p fp16** | 7 | 771,6 s | **760,0 s** | 759,2 s | `31,3 / 31,3 GiB` | US\$ 0,1364 | **5/7 (71,4%)** | **US\$ 0,1909** (`17,7 min` GPU) |
+| **Wan 2.2 TI2V-5B fp16** | 12 | 120,2 s | **110,9 s** | 110,7 s | `27,7–29,0 / 24,6–25,7 GiB` | US\$ 0,0199 | **0/12 (0,0%)** | **∞ — 0/12 comercial** (`US$ 0,0597` c/ `mov>=1`) |
+
+Matriz completa por cena (`s1_portrait`, `s2_hands`, `s3_walk`, `s4_night`), tempos por nó via
+WebSocket (`Text Encoder` / `Sampler` / `VAE`) e loudness em LUFS (`ebur128`):
+**[docs/study-v3-2026-12-22.md](docs/study-v3-2026-12-22.md)**.
+
+### O que muda quando se eliminam os confundidores
+
+1. **A avaliação cega em movimento inverteu a impressão estática sobre o `Wan 2.2 TI2V-5B`:**
+   Nas contact sheets paradas do v1/v2, o `Wan 5B` parecia um ótimo baseline barato. Assistido às
+   cegas em movimento, **0 de 12 clipes** atingiu padrão comercial (`8/12` com movimento/mãos
+   quebrados, `4/12` com artefato leve). Mesmo aceitando `movimento >= 1` (`33,3%`), ele sai a
+   **US\$ 0,060 por take aceitável** — mais caro por take útil que o `LTX-2.5` e que o
+   `Wan 14B + Lightning`.
+2. **`LTX-2.5 distilled int8` liderou tanto em velocidade quanto em qualidade cega (`91,7%` de
+   aprovação comercial a US\$ 0,0052/take bom):** foi o único a fazer `3/3` comercial na
+   caminhada de corpo inteiro com câmera lateral (`s3_walk`), além de `3/3` em retrato golden
+   hour (`s1_portrait`), `3/3` na cena noturna de chuva (`s4_night`) e `2/3` comercial (`3/3`
+   aceitável+) em mãos com xícara (`s2_hands`), gerando ainda áudio estéreo sincronizado
+   (`mediana -37,5 LUFS`).
+3. **Contagem prescritiva (`"Exactly one person in frame ... no other people"`) bateu `43/43`
+   (`100%`) de sujeito único em todos os modelos:** o `Wan 14B + Lightning` (que duplicava
+   mulheres nos prompts livres v1) acertou `12/12` em contagem e `5/6` comercial em planos
+   fechados/médios (`s1_portrait`, `s2_hands`), mas falhou `0/3` em locomoção de corpo inteiro
+   (`s3_walk`, pés deslizando quase sem sair do lugar).
+4. **`HunyuanVideo 1.5` ficou em 2º em qualidade visual cega (`71,4%` comercial, `85,7%`
+   aceitável+),** ótimo em pele e luz noturna, porém a **US\$ 0,191 por take comercial** (`37×`
+   o custo marginal do LTX-2.5).
+5. **Habilitar `--use-sage-attention` reduziu os tempos na RTX 5090 em 23% a 43%** frente ao
+   PyTorch SDPA padrão da imagem (`Wan 5B` `144 → 111 s`, `Wan 14B Lightning` `246 → 151 s`,
+   `Hunyuan 1.5` `1340 → 760 s`), com variação warm `< 1 s`.
+6. **3 das 4 ofertas RTX 5090 `verified` mais baratas na Vast.ai tinham corte silencioso de TDP
+   (400 W, 450 W e 500 W):** barradas pelo pré-voo antes de incluirmos `"gpu_max_power": {"gte": 575}`
+   direto em `scripts/pick_strict.py`.
+7. **Custo marginal vs custo all-in da sessão:** na instância de produção do v3 (43 clipes), a
+   geração pura somou **US\$ 1,56** e a conta total da instância (com 17,4 min para baixar
+   118,15 GB) fechou em **US\$ 2,29** (**US\$ 0,053/clipe all-in**, ou **US\$ 0,109 por take
+   comercial** somando os 4 modelos). Comparação simétrica com APIs em [docs/costs.md](docs/costs.md).
+
+---
+
+## Rodadas exploratórias anteriores (v1 e v2 — PyTorch SDPA stock, 2026-12-21)
+
+Mantidas integralmente como histórico que revelou os quatro confundidores corrigidos no v3:
+- **Praia v2 ([docs/beach-v2-2026-12-21.md](docs/beach-v2-2026-12-21.md)):** Porto Rico
+  `verified` (~586 W, PyTorch SDPA, 8 clipes = 4 modelos × 2 seeds).
+- **Noite v1 ([docs/night-2026-12-21.md](docs/night-2026-12-21.md)):** Texas `deverified`
+  (~585 W, PyTorch SDPA, 5 clipes incluindo `Wan A14B` 20 passos em `2355,3 s` vs `Lightning`
+  `258,0 s` = `9,1×`).
+- **Praia v1 ([docs/beach-2026-12-21.md](docs/beach-2026-12-21.md)):** NJ (~417 W) + Itália
+  (~582 W), 4 clipes.
+
+---
+
+## Mapa do repositório
+
+```text
+benchmarks/study-v3-2026-12-21/  ESTUDO CONTROLADO v3: prompts.json, host_preflight.json,
+                                 checkpoints_sha256.json, 43 clipes, quatro comparativos 2x2 MP4,
+                                 contactsheets/, results.csv, ltx_audio_metrics.csv,
+                                 blind_scorecard_raw.csv, blind_scores_unblinded.csv,
+                                 results/ (JSONs por nó via WebSocket + CSVs VRAM 500 ms), final/, logs/
+benchmarks/beach-v2-2026-12-21/  rodada exploratória v2 (praia prescritivo, 8 clipes, SDPA)
+benchmarks/beach-2026-12-21/     rodada exploratória praia v1 (4 clipes, NJ 417W + Itália 582W)
+benchmarks/night-2026-12-21/     rodada exploratória noite v1 (5 clipes incl. Wan A14B 20-step)
+docs/                            study-v3-2026-12-22.md (EN), methodology.md (EN), costs.md (EN),
+                                 provenance.md (EN), relatórios v1/v2 (pt-BR) e assets/ (prints ao vivo)
+docs/reference/                  guia UI→API da Comfy-Org, object_info v0.49.0 e licença MIT
+scripts/                         run_study_v3.py (orquestrador autônomo + watchdog),
+                                 make_blind_pack.py (normalizador CBR + avaliador cego HTML),
+                                 pick_strict.py (com gpu_max_power >= 575), vast_api.py, remote/
+receipts/                        snapshots JSON por instância Vast.ai (UTC e gasto)
+logs/                            log bruto do ComfyUI da sessão noturna v1
+```
+
+## Reproduzir o Estudo v3
+
+1. Grave sua chave da Vast.ai localmente (fora do repositório):
+   `mkdir -p ~/.config/vastai && chmod 700 ~/.config/vastai && printf '%s\n' "$VAST_API_KEY" > ~/.config/vastai/vast_api_key && chmod 600 ~/.config/vastai/vast_api_key`
+2. Leia e aceite a licença upstream **LTX-2.x Community License** em `https://huggingface.co/Lightricks/LTX-2.5` (e confira as restrições jurisdicionais do Hunyuan em [NOTICE.md](NOTICE.md)).
+3. Valide localmente os 48 workflows e o cronograma sem gastar nada:
+   `python3 scripts/run_study_v3.py --dry-run`
+4. Dispare a corrida autônoma com teto de orçamento e duplo watchdog de destruição:
+   `python3 scripts/run_study_v3.py --max-usd 3.00`
+5. Avalie o pacote cego no navegador (`blind_eval/review.html`) e destrave as métricas:
+   `python3 scripts/make_blind_pack.py score benchmarks/study-v3-2026-12-21 ~/Downloads/SCORECARD.csv`
+
+## Limitações
+
+- **Avaliador humano único e escopo T2V:** as 43 notas cegas do v3 foram atribuídas por um único
+  avaliador de domínio (o autor, fotografia comercial/retoque); concordância entre múltiplos
+  avaliadores e testes imagem→vídeo (I2V) são os próximos passos naturais.
+- **Hiperparâmetros e quantizações padrão dos templates oficiais:** `int8` distilled 8+3 estágios
+  no LTX-2.5, `fp8` + LoRA 4 passos no Wan A14B Lightning, `fp16` 20 passos no Wan 5B e Hunyuan
+  1.5 (`1280×704` vs `1280×720`).
+- **Tamanho amostral:** `12` clipes nos modelos rápidos e `7` no Hunyuan separam com clareza
+  diferenças grandes (`11/12` vs `0/12`), não diferenças finas `< 15%`.
+
+## Licença, atribuição e disclosure
+
+- **Código** (`scripts/`): licença MIT — Copyright (c) 2026 Marcelo Samoilenko ([LICENSE](LICENSE)).
+- **Texto, tabelas, medições e layouts de contact sheets**: CC BY 4.0
+  ([LICENSE-CC-BY-4.0](LICENSE-CC-BY-4.0)) — credite **"Marcelo Samoilenko (2026)"** com link
+  para este repositório.
+- **Templates upstream, modelos e clipes gerados**: templates/guias da Comfy-Org são MIT
+  ([docs/reference/LICENSE-comfy-org](docs/reference/LICENSE-comfy-org)); pesos e vídeos gerados
+  seguem a licença de cada modelo — veja [NOTICE.md](NOTICE.md).
+- **Disclosure de referral e afiliação**: estudo independente financiado por Marcelo Samoilenko
+  (fundador da [Infinity Retouch](https://infinityretouch.com/)), sem patrocínio ou revisão da
+  Vast.ai ou dos fabricantes dos modelos. Cadastros via https://cloud.vast.ai/?ref_id=924684
+  rendem 3% em créditos Vast.ai ao autor sem custo extra para você — veja
+  [DISCLOSURE.md](DISCLOSURE.md).

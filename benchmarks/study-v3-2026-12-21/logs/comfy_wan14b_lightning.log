@@ -1,0 +1,205 @@
+[32m[INFO][0m setup plugin alembic.autogenerate.schemas
+[32m[INFO][0m setup plugin alembic.autogenerate.tables
+[32m[INFO][0m setup plugin alembic.autogenerate.types
+[32m[INFO][0m setup plugin alembic.autogenerate.constraints
+[32m[INFO][0m setup plugin alembic.autogenerate.defaults
+[32m[INFO][0m setup plugin alembic.autogenerate.comments
+[32m[INFO][0m setup plugin alembic.ext.checkconstraint_byname
+[32m[INFO][0m [ComfyUI-Manager] Using `uv` as Python module for pip operations.
+Using Python 3.12.16 environment at: /venv/main
+[START] Security scan
+[DONE] Security scan
+## ComfyUI-Manager: installing dependencies done.
+** ComfyUI startup time: 2026-12-22 12:37:37.450
+** Platform: Linux
+** Python version: 3.12.16 (main, Oct 26 2026, 11:37:43) [GCC 15.3.0]
+** Python executable: /venv/main/bin/python
+** ComfyUI Path: /opt/workspace-internal/ComfyUI
+** ComfyUI Base Folder Path: /opt/workspace-internal/ComfyUI
+** User directory: /opt/workspace-internal/ComfyUI/user
+** ComfyUI-Manager config path: /opt/workspace-internal/ComfyUI/user/__manager/config.ini
+** Log path: /opt/workspace-internal/ComfyUI/user/comfyui.log
+Using Python 3.12.16 environment at: /venv/main
+Using Python 3.12.16 environment at: /venv/main
+[32m[INFO][0m 
+Prestartup times for custom nodes:
+[32m[INFO][0m    0.9 seconds: /opt/workspace-internal/ComfyUI/custom_nodes/ComfyUI-Manager
+[32m[INFO][0m 
+[32m[INFO][0m Found comfy_kitchen backend tilelang: {'available': False, 'disabled': False, 'unavailable_reason': 'TileLang is not installed', 'capabilities': []}
+[32m[INFO][0m Found comfy_kitchen backend eager: {'available': True, 'disabled': False, 'unavailable_reason': None, 'capabilities': ['adaln', 'apply_rope', 'apply_rope1', 'apply_rope1_', 'apply_rope_', 'apply_rope_split_half', 'apply_rope_split_half1', 'apply_rope_split_half1_', 'apply_rope_split_half_', 'channel_scale', 'channel_scale_backward', 'convrot_w4a4_linear', 'dequantize_convrot_w4a4_weight', 'dequantize_int8_convrot_weight', 'dequantize_int8_convrot_weight_dtype', 'dequantize_int8_embedding', 'dequantize_int8_simple', 'dequantize_int8_simple_dtype', 'dequantize_mxfp8', 'dequantize_nvfp4', 'dequantize_per_tensor_fp8', 'dequantize_w4a8_int8_weight', 'fp16_conv3d', 'fp16_conv3d_out', 'fp16_linear', 'gemv_awq_w4a16', 'group_norm_silu_pad3d', 'group_norm_silu_pad3d_out', 'group_norm_stats3d', 'int8_linear', 'int8_linear_modulated', 'int8_linear_rms_modulated', 'loha_bypass', 'loha_bypass_backward', 'loha_merge', 'loha_merge_backward', 'lokr_bypass', 'lokr_bypass_backward', 'lokr_merge', 'lokr_merge_backward', 'lora_bypass', 'lora_bypass_backward', 'lora_merge', 'lora_merge_backward', 'na3d', 'oft_apply', 'oft_apply_backward', 'prepare_int4_weight_for_int8_linear', 'quantize_and_rotate_rowwise', 'quantize_convrot_w4a4_weight', 'quantize_int8_convrot_weight', 'quantize_int8_rowwise', 'quantize_int8_tensorwise', 'quantize_mxfp8', 'quantize_nvfp4', 'quantize_per_tensor_fp8', 'quantize_svdquant_w4a4', 'quantize_w4a8_int8_weight', 'rms_adaln', 'rms_gated_residual', 'rms_rope', 'rms_rope1', 'rms_rope1_', 'rms_rope_', 'rms_rope_split_half', 'rms_rope_split_half1', 'rms_rope_split_half1_', 'rms_rope_split_half_', 'rotate_int8_convrot_weight', 'scaled_mm_mxfp8', 'scaled_mm_nvfp4', 'scaled_mm_svdquant_w4a4', 'sol_attn', 'stochastic_rounding_fp8', 'vsa2_attn', 'w4a8_int8_linear', 'w4a8_packed_linear', 'weight_decompose', 'weight_decompose_backward', 'window_attention']}
+[32m[INFO][0m Found comfy_kitchen backend triton: {'available': True, 'disabled': True, 'unavailable_reason': None, 'capabilities': ['adaln', 'apply_rope', 'apply_rope1', 'apply_rope1_', 'apply_rope_', 'apply_rope_split_half', 'apply_rope_split_half1', 'apply_rope_split_half1_', 'apply_rope_split_half_', 'channel_scale', 'channel_scale_backward', 'dequantize_nvfp4', 'dequantize_per_tensor_fp8', 'int8_linear', 'loha_bypass', 'loha_bypass_backward', 'loha_merge', 'loha_merge_backward', 'lokr_bypass', 'lokr_bypass_backward', 'lokr_merge', 'lokr_merge_backward', 'lora_bypass', 'lora_bypass_backward', 'lora_merge', 'lora_merge_backward', 'na3d', 'oft_apply', 'oft_apply_backward', 'quantize_and_rotate_rowwise', 'quantize_int8_rowwise', 'quantize_mxfp8', 'quantize_nvfp4', 'quantize_per_tensor_fp8', 'rms_adaln', 'rms_rope', 'rms_rope1', 'rms_rope1_', 'rms_rope_', 'rms_rope_split_half', 'rms_rope_split_half1', 'rms_rope_split_half1_', 'rms_rope_split_half_', 'w4a8_int8_linear', 'weight_decompose', 'weight_decompose_backward']}
+[32m[INFO][0m Found comfy_kitchen backend cuda: {'available': True, 'disabled': False, 'unavailable_reason': None, 'capabilities': ['adaln', 'apply_rope', 'apply_rope1', 'apply_rope1_', 'apply_rope_', 'apply_rope_split_half', 'apply_rope_split_half1', 'apply_rope_split_half1_', 'apply_rope_split_half_', 'closest_hit_on_mesh', 'closest_point_on_mesh', 'connected_components', 'convrot_w4a4_linear', 'delaunay3d', 'dequantize_convrot_w4a4_weight', 'dequantize_int8_convrot_weight', 'dequantize_int8_convrot_weight_dtype', 'dequantize_int8_simple', 'dequantize_int8_simple_dtype', 'dequantize_nvfp4', 'dequantize_per_tensor_fp8', 'dequantize_w4a8_int8_weight', 'edge_collapse_checks', 'fp16_conv3d', 'fp16_conv3d_out', 'fp16_linear', 'gemv_awq_w4a16', 'group_norm_silu_pad3d', 'group_norm_silu_pad3d_out', 'group_norm_stats3d', 'int8_linear', 'mesh_bvh', 'min_cut', 'na3d', 'prepare_int4_weight_for_int8_linear', 'quantize_and_rotate_rowwise', 'quantize_convrot_w4a4_weight', 'quantize_int8_convrot_weight', 'quantize_int8_rowwise', 'quantize_int8_tensorwise', 'quantize_mxfp8', 'quantize_nvfp4', 'quantize_per_tensor_fp8', 'quantize_svdquant_w4a4', 'quantize_w4a8_int8_weight', 'rms_adaln', 'rms_rope', 'rms_rope1', 'rms_rope1_', 'rms_rope_', 'rms_rope_split_half', 'rms_rope_split_half1', 'rms_rope_split_half1_', 'rms_rope_split_half_', 'rotate_int8_convrot_weight', 'scaled_mm_nvfp4', 'scaled_mm_svdquant_w4a4', 'sol_attn', 'stochastic_rounding_fp8', 'vsa2_attn', 'w4a8_int8_linear', 'w4a8_packed_linear', 'window_attention']}
+[32m[INFO][0m Found comfy_kitchen backend hip: {'available': False, 'disabled': False, 'unavailable_reason': 'PyTorch ROCm/HIP runtime not available', 'capabilities': []}
+[32m[INFO][0m Found comfy_kitchen backend ascend: {'available': False, 'disabled': False, 'unavailable_reason': "torch-npu is not installed: No module named 'torch_npu'", 'capabilities': []}
+[32m[INFO][0m Checkpoint files will always be loaded safely.
+[32m[INFO][0m Total VRAM 32111 MB, total RAM 123640 MB
+[32m[INFO][0m RAM limited by cgroup to 123640 MB (host has 257584 MB)
+[32m[INFO][0m pytorch version: 2.10.0+cu130
+[1m[33m[WARNING][0m WARNING[XFORMERS]: xformers.ops.memory_efficient_attention and the related symbols are unavailable because mslk could not be imported: No module named 'mslk'
+  Install mslk from the PyTorch index matching your PyTorch build, e.g.:
+    pip install -U mslk --index-url https://download.pytorch.org/whl/cu130
+  See https://github.com/meta-pytorch/MSLK#release-compatibility-table
+[32m[INFO][0m xformers version: 0.0.36
+[32m[INFO][0m Set vram state to: NORMAL_VRAM
+[32m[INFO][0m Device: cuda:0 NVIDIA GeForce RTX 5090 : cudaMallocAsync
+[32m[INFO][0m Using async weight offloading with 2 streams
+[32m[INFO][0m Enabled pinned memory 107256
+[32m[INFO][0m Using sage attention
+[32m[INFO][0m aimdo: /project/src/control.c:283:INFO:comfy-aimdo inited for GPU: NVIDIA GeForce RTX 5090 (VRAM: 32110 MB)
+[32m[INFO][0m DynamicVRAM support detected and enabled
+[32m[INFO][0m Python version: 3.12.16 (main, Oct 26 2026, 11:37:43) [GCC 15.3.0]
+[32m[INFO][0m ComfyUI version: 0.49.0
+[32m[INFO][0m comfy-aimdo version: 0.6.2
+[32m[INFO][0m comfy-kitchen version: 0.2.44
+[32m[INFO][0m comfyui-frontend-package version: 1.61.21
+[32m[INFO][0m comfyui-workflow-templates version: 0.11.135
+[32m[INFO][0m comfyui-embedded-docs version: 0.5.20
+[32m[INFO][0m comfy-aimdo version: 0.6.2
+[32m[INFO][0m comfy-kitchen version: 0.2.44
+[32m[INFO][0m [Prompt Server] web root: /venv/main/lib/python3.12/site-packages/comfyui_frontend_package/static
+[32m[INFO][0m Asset seeder disabled
+[32m[INFO][0m No OpenGL_accelerate module loaded: No module named 'OpenGL_accelerate'
+[32m[INFO][0m ### Loading: ComfyUI-Manager (V3.46)
+[32m[INFO][0m [ComfyUI-Manager] network_mode: public
+[32m[INFO][0m [ComfyUI-Manager] ComfyUI per-queue preview override detected (PR #11261). Manager's preview method feature is disabled. Use ComfyUI's --preview-method CLI option or 'Settings > Execution > Live preview method'.
+[32m[INFO][0m ### ComfyUI Revision: 6558 [81ede543] *DETACHED | Released on '2026-12-14'
+[32m[INFO][0m Workflow to API converter endpoint registered at /workflow/convert
+[WorkflowToAPIConverter] API endpoint registered at /workflow/convert
+[32m[INFO][0m 
+Import times for custom nodes:
+[32m[INFO][0m    0.0 seconds: /opt/workspace-internal/ComfyUI/custom_nodes/websocket_image_save.py
+[32m[INFO][0m    0.0 seconds: /opt/workspace-internal/ComfyUI/custom_nodes/comfyui-workflow-to-api-converter-endpoint
+[32m[INFO][0m    0.1 seconds: /opt/workspace-internal/ComfyUI/custom_nodes/ComfyUI-Manager
+[32m[INFO][0m 
+[32m[INFO][0m [ComfyUI-Manager] default cache updated: https://raw.githubusercontent.com/ltdrdata/ComfyUI-Manager/main/model-list.json
+[32m[INFO][0m [ComfyUI-Manager] default cache updated: https://raw.githubusercontent.com/ltdrdata/ComfyUI-Manager/main/github-stats.json
+[32m[INFO][0m [ComfyUI-Manager] default cache updated: https://raw.githubusercontent.com/ltdrdata/ComfyUI-Manager/main/extension-node-map.json
+[32m[INFO][0m Using RAM pressure cache.
+[32m[INFO][0m ComfyUI is developed by Comfy Org. We also offer commercial products to deploy ComfyUI as scalable cloud endpoints. Visit platform.comfy.org/ascii for more information.
+[32m[INFO][0m Starting server
+
+[32m[INFO][0m To see the GUI go to: http://127.0.0.1:18188
+[32m[INFO][0m [ComfyUI-Manager] default cache updated: https://raw.githubusercontent.com/ltdrdata/ComfyUI-Manager/main/custom-node-list.json
+[32m[INFO][0m got prompt
+[32m[INFO][0m Model storage policy: fast_disk=False paths=['/opt/workspace-internal/ComfyUI/models/vae/wan_2.1_vae.safetensors']
+[32m[INFO][0m Using pytorch attention in VAE
+[32m[INFO][0m Using pytorch attention in VAE
+[32m[INFO][0m VAE load device: cuda:0, offload device: cpu, dtype: torch.bfloat16
+[32m[INFO][0m Found quantization metadata version 1
+[32m[INFO][0m Using MixedPrecisionOps for text encoder
+[32m[INFO][0m Model storage policy: fast_disk=False paths=['/opt/workspace-internal/ComfyUI/models/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors']
+[32m[INFO][0m CLIP/text encoder model load device: cuda:0, offload device: cpu, current: cpu, dtype: torch.float16
+[32m[INFO][0m Requested to load WanTEModel
+[32m[INFO][0m Model WanTEModel prepared for dynamic VRAM loading. 6419MB Staged. 0 patches attached. Force pre-loaded 73 weights: 488 KB.
+[32m[INFO][0m Model WanTEModel prepared for dynamic VRAM loading. 6419MB Staged. 0 patches attached. Force pre-loaded 73 weights: 488 KB.
+[32m[INFO][0m Found quantization metadata version 1
+[32m[INFO][0m Detected mixed precision quantization
+[32m[INFO][0m Using mixed precision operations
+[32m[INFO][0m Native ops: float8_e5m2, int8_tensorwise, w6a8_int8, mxfp8, w3a8_int8, w5a8_int8, float8_e4m3fn, asym_w4a8_int8, convrot_w4a4, nvfp4 
+[32m[INFO][0m model weight dtype torch.float16, manual cast: torch.float16
+[32m[INFO][0m model_type FLOW
+[32m[INFO][0m Model storage policy: fast_disk=False paths=['/opt/workspace-internal/ComfyUI/models/diffusion_models/wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors']
+[32m[INFO][0m Requested to load WAN21
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13628MB Staged. 400 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/2 [00:00<?, ?it/s]  0%|          | 0/2 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/2 [00:35<?, ?it/s,  Model Initialization complete!  ] 50%|█████     | 1/2 [00:35<00:35, 35.59s/it,  Model Initialization complete!  ] 50%|█████     | 1/2 [00:37<00:35, 35.59s/it]                                   100%|██████████| 2/2 [00:37<00:00, 18.98s/it]100%|██████████| 2/2 [00:37<00:00, 18.98s/it]
+[32m[INFO][0m Found quantization metadata version 1
+[32m[INFO][0m Detected mixed precision quantization
+[32m[INFO][0m Using mixed precision operations
+[32m[INFO][0m Native ops: float8_e5m2, int8_tensorwise, w6a8_int8, mxfp8, w3a8_int8, w5a8_int8, float8_e4m3fn, asym_w4a8_int8, convrot_w4a4, nvfp4 
+[32m[INFO][0m model weight dtype torch.float16, manual cast: torch.float16
+[32m[INFO][0m model_type FLOW
+[32m[INFO][0m Model storage policy: fast_disk=False paths=['/opt/workspace-internal/ComfyUI/models/diffusion_models/wan2.2_t2v_low_noise_14B_fp8_scaled.safetensors']
+[32m[INFO][0m Requested to load WAN21
+[32m[INFO][0m 0 models unloaded.
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13628MB Staged. 400 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/2 [00:00<?, ?it/s]  0%|          | 0/2 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/2 [00:34<?, ?it/s,  Model Initialization complete!  ] 50%|█████     | 1/2 [00:34<00:34, 34.15s/it,  Model Initialization complete!  ]FETCH ComfyRegistry Data [DONE]
+[32m[INFO][0m [ComfyUI-Manager] default cache updated: https://api.comfy.org/nodes
+FETCH DATA from: https://raw.githubusercontent.com/ltdrdata/ComfyUI-Manager/main/custom-node-list.json [DONE]
+[32m[INFO][0m [ComfyUI-Manager] All startup tasks have been completed.
+ 50%|█████     | 1/2 [01:00<00:34, 34.15s/it]                                   100%|██████████| 2/2 [01:00<00:00, 30.22s/it]100%|██████████| 2/2 [01:00<00:00, 30.22s/it]
+[32m[INFO][0m Requested to load WanVAE
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m [32mPrompt executed in 161.12 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13628MB Staged. 400 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/2 [00:00<?, ?it/s]  0%|          | 0/2 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/2 [00:33<?, ?it/s,  Model Initialization complete!  ] 50%|█████     | 1/2 [00:33<00:33, 33.92s/it,  Model Initialization complete!  ] 50%|█████     | 1/2 [01:00<00:33, 33.92s/it]                                   100%|██████████| 2/2 [01:00<00:00, 30.25s/it]100%|██████████| 2/2 [01:00<00:00, 30.25s/it]
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13628MB Staged. 400 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/2 [00:00<?, ?it/s]  0%|          | 0/2 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/2 [00:33<?, ?it/s,  Model Initialization complete!  ] 50%|█████     | 1/2 [00:33<00:33, 33.96s/it,  Model Initialization complete!  ] 50%|█████     | 1/2 [01:00<00:33, 33.96s/it]                                   100%|██████████| 2/2 [01:00<00:00, 30.24s/it]100%|██████████| 2/2 [01:00<00:00, 30.24s/it]
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m [32mPrompt executed in 150.27 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13628MB Staged. 400 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/2 [00:00<?, ?it/s]  0%|          | 0/2 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/2 [00:33<?, ?it/s,  Model Initialization complete!  ] 50%|█████     | 1/2 [00:33<00:33, 33.86s/it,  Model Initialization complete!  ] 50%|█████     | 1/2 [01:00<00:33, 33.86s/it]                                   100%|██████████| 2/2 [01:00<00:00, 30.22s/it]100%|██████████| 2/2 [01:00<00:00, 30.22s/it]
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13628MB Staged. 400 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/2 [00:00<?, ?it/s]  0%|          | 0/2 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/2 [00:34<?, ?it/s,  Model Initialization complete!  ] 50%|█████     | 1/2 [00:34<00:34, 34.02s/it,  Model Initialization complete!  ] 50%|█████     | 1/2 [01:00<00:34, 34.02s/it]                                   100%|██████████| 2/2 [01:00<00:00, 30.23s/it]100%|██████████| 2/2 [01:00<00:00, 30.23s/it]
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m [32mPrompt executed in 150.35 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Model WanTEModel prepared for dynamic VRAM loading. 6419MB Staged. 0 patches attached. Force pre-loaded 73 weights: 488 KB.
+[32m[INFO][0m 0 models unloaded.
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13628MB Staged. 400 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/2 [00:00<?, ?it/s]  0%|          | 0/2 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/2 [00:33<?, ?it/s,  Model Initialization complete!  ] 50%|█████     | 1/2 [00:33<00:33, 33.91s/it,  Model Initialization complete!  ] 50%|█████     | 1/2 [01:00<00:33, 33.91s/it]                                   100%|██████████| 2/2 [01:00<00:00, 30.17s/it]100%|██████████| 2/2 [01:00<00:00, 30.17s/it]
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13628MB Staged. 400 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/2 [00:00<?, ?it/s]  0%|          | 0/2 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/2 [00:33<?, ?it/s,  Model Initialization complete!  ] 50%|█████     | 1/2 [00:33<00:33, 33.94s/it,  Model Initialization complete!  ] 50%|█████     | 1/2 [01:00<00:33, 33.94s/it]                                   100%|██████████| 2/2 [01:00<00:00, 30.27s/it]100%|██████████| 2/2 [01:00<00:00, 30.27s/it]
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m [32mPrompt executed in 150.84 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13628MB Staged. 400 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/2 [00:00<?, ?it/s]  0%|          | 0/2 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/2 [00:33<?, ?it/s,  Model Initialization complete!  ] 50%|█████     | 1/2 [00:33<00:33, 33.88s/it,  Model Initialization complete!  ] 50%|█████     | 1/2 [01:00<00:33, 33.88s/it]                                   100%|██████████| 2/2 [01:00<00:00, 30.23s/it]100%|██████████| 2/2 [01:00<00:00, 30.23s/it]
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13628MB Staged. 400 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/2 [00:00<?, ?it/s]  0%|          | 0/2 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/2 [00:33<?, ?it/s,  Model Initialization complete!  ] 50%|█████     | 1/2 [00:33<00:33, 33.93s/it,  Model Initialization complete!  ] 50%|█████     | 1/2 [01:00<00:33, 33.93s/it]                                   100%|██████████| 2/2 [01:00<00:00, 30.27s/it]100%|██████████| 2/2 [01:00<00:00, 30.27s/it]
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m [32mPrompt executed in 151.01 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13628MB Staged. 400 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/2 [00:00<?, ?it/s]  0%|          | 0/2 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/2 [00:33<?, ?it/s,  Model Initialization complete!  ] 50%|█████     | 1/2 [00:33<00:33, 33.83s/it,  Model Initialization complete!  ] 50%|█████     | 1/2 [01:00<00:33, 33.83s/it]                                   100%|██████████| 2/2 [01:00<00:00, 30.17s/it]100%|██████████| 2/2 [01:00<00:00, 30.17s/it]
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13628MB Staged. 400 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/2 [00:00<?, ?it/s]  0%|          | 0/2 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/2 [00:33<?, ?it/s,  Model Initialization complete!  ] 50%|█████     | 1/2 [00:33<00:33, 33.86s/it,  Model Initialization complete!  ] 50%|█████     | 1/2 [01:00<00:33, 33.86s/it]                                   100%|██████████| 2/2 [01:00<00:00, 30.18s/it]100%|██████████| 2/2 [01:00<00:00, 30.18s/it]
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m [32mPrompt executed in 150.14 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Model WanTEModel prepared for dynamic VRAM loading. 6419MB Staged. 0 patches attached. Force pre-loaded 73 weights: 488 KB.
+[32m[INFO][0m 0 models unloaded.
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13628MB Staged. 400 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/2 [00:00<?, ?it/s]  0%|          | 0/2 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/2 [00:33<?, ?it/s,  Model Initialization complete!  ] 50%|█████     | 1/2 [00:33<00:33, 33.90s/it,  Model Initialization complete!  ] 50%|█████     | 1/2 [01:00<00:33, 33.90s/it]                                   100%|██████████| 2/2 [01:00<00:00, 30.10s/it]100%|██████████| 2/2 [01:00<00:00, 30.10s/it]
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13628MB Staged. 400 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/2 [00:00<?, ?it/s]  0%|          | 0/2 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/2 [00:33<?, ?it/s,  Model Initialization complete!  ] 50%|█████     | 1/2 [00:33<00:33, 33.93s/it,  Model Initialization complete!  ] 50%|█████     | 1/2 [01:00<00:33, 33.93s/it]                                   100%|██████████| 2/2 [01:00<00:00, 30.27s/it]100%|██████████| 2/2 [01:00<00:00, 30.27s/it]
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m [32mPrompt executed in 151.07 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13628MB Staged. 400 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/2 [00:00<?, ?it/s]  0%|          | 0/2 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/2 [00:33<?, ?it/s,  Model Initialization complete!  ] 50%|█████     | 1/2 [00:33<00:33, 33.89s/it,  Model Initialization complete!  ] 50%|█████     | 1/2 [01:00<00:33, 33.89s/it]                                   100%|██████████| 2/2 [01:00<00:00, 30.27s/it]100%|██████████| 2/2 [01:00<00:00, 30.27s/it]
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13628MB Staged. 400 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/2 [00:00<?, ?it/s]  0%|          | 0/2 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/2 [00:33<?, ?it/s,  Model Initialization complete!  ] 50%|█████     | 1/2 [00:33<00:33, 33.92s/it,  Model Initialization complete!  ] 50%|█████     | 1/2 [01:00<00:33, 33.92s/it]                                   100%|██████████| 2/2 [01:00<00:00, 30.24s/it]100%|██████████| 2/2 [01:00<00:00, 30.24s/it]
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m [32mPrompt executed in 151.21 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13628MB Staged. 400 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/2 [00:00<?, ?it/s]  0%|          | 0/2 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/2 [00:33<?, ?it/s,  Model Initialization complete!  ] 50%|█████     | 1/2 [00:33<00:33, 33.89s/it,  Model Initialization complete!  ] 50%|█████     | 1/2 [01:00<00:33, 33.89s/it]                                   100%|██████████| 2/2 [01:00<00:00, 30.22s/it]100%|██████████| 2/2 [01:00<00:00, 30.22s/it]
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13628MB Staged. 400 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/2 [00:00<?, ?it/s]  0%|          | 0/2 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/2 [00:33<?, ?it/s,  Model Initialization complete!  ] 50%|█████     | 1/2 [00:33<00:33, 33.94s/it,  Model Initialization complete!  ] 50%|█████     | 1/2 [01:00<00:33, 33.94s/it]                                   100%|██████████| 2/2 [01:00<00:00, 30.28s/it]100%|██████████| 2/2 [01:00<00:00, 30.28s/it]
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m [32mPrompt executed in 151.35 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Model WanTEModel prepared for dynamic VRAM loading. 6419MB Staged. 0 patches attached. Force pre-loaded 73 weights: 488 KB.
+[32m[INFO][0m 0 models unloaded.
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13628MB Staged. 400 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/2 [00:00<?, ?it/s]  0%|          | 0/2 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/2 [00:33<?, ?it/s,  Model Initialization complete!  ] 50%|█████     | 1/2 [00:33<00:33, 33.94s/it,  Model Initialization complete!  ] 50%|█████     | 1/2 [01:00<00:33, 33.94s/it]                                   100%|██████████| 2/2 [01:00<00:00, 30.22s/it]100%|██████████| 2/2 [01:00<00:00, 30.22s/it]
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13628MB Staged. 400 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/2 [00:00<?, ?it/s]  0%|          | 0/2 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/2 [00:33<?, ?it/s,  Model Initialization complete!  ] 50%|█████     | 1/2 [00:33<00:33, 33.99s/it,  Model Initialization complete!  ] 50%|█████     | 1/2 [01:00<00:33, 33.99s/it]                                   100%|██████████| 2/2 [01:00<00:00, 30.29s/it]100%|██████████| 2/2 [01:00<00:00, 30.29s/it]
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m [32mPrompt executed in 150.63 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13628MB Staged. 400 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/2 [00:00<?, ?it/s]  0%|          | 0/2 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/2 [00:33<?, ?it/s,  Model Initialization complete!  ] 50%|█████     | 1/2 [00:33<00:33, 33.84s/it,  Model Initialization complete!  ] 50%|█████     | 1/2 [01:00<00:33, 33.84s/it]                                   100%|██████████| 2/2 [01:00<00:00, 30.18s/it]100%|██████████| 2/2 [01:00<00:00, 30.18s/it]
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13628MB Staged. 400 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/2 [00:00<?, ?it/s]  0%|          | 0/2 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/2 [00:33<?, ?it/s,  Model Initialization complete!  ] 50%|█████     | 1/2 [00:33<00:33, 33.91s/it,  Model Initialization complete!  ] 50%|█████     | 1/2 [01:00<00:33, 33.91s/it]                                   100%|██████████| 2/2 [01:00<00:00, 30.22s/it]100%|██████████| 2/2 [01:00<00:00, 30.22s/it]
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m [32mPrompt executed in 150.49 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13628MB Staged. 400 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/2 [00:00<?, ?it/s]  0%|          | 0/2 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/2 [00:33<?, ?it/s,  Model Initialization complete!  ] 50%|█████     | 1/2 [00:33<00:33, 33.95s/it,  Model Initialization complete!  ] 50%|█████     | 1/2 [01:00<00:33, 33.95s/it]                                   100%|██████████| 2/2 [01:00<00:00, 30.24s/it]100%|██████████| 2/2 [01:00<00:00, 30.24s/it]
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13628MB Staged. 400 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/2 [00:00<?, ?it/s]  0%|          | 0/2 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/2 [00:33<?, ?it/s,  Model Initialization complete!  ] 50%|█████     | 1/2 [00:33<00:33, 34.00s/it,  Model Initialization complete!  ] 50%|█████     | 1/2 [01:00<00:33, 34.00s/it]                                   100%|██████████| 2/2 [01:00<00:00, 30.30s/it]100%|██████████| 2/2 [01:00<00:00, 30.30s/it]
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m [32mPrompt executed in 151.04 seconds[0m

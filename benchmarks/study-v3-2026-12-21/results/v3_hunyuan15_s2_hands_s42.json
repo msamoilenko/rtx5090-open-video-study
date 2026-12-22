@@ -1,0 +1,363 @@
+{
+ "label": "v3_hunyuan15_s2_hands_s42",
+ "regime": "warm_new_prompt",
+ "workflow": "/root/bench/workflows/v3_hunyuan15_s2_hands_s42.json",
+ "nodes_total": 15,
+ "pre_vram": {
+  "used_mib": 803.0,
+  "total_mib": 32607.0,
+  "power_w": 23.47
+ },
+ "vram_summary": {
+  "samples": 1518,
+  "total_mib": 32607.0,
+  "start_mib": 803.0,
+  "peak_mib": 32067.0,
+  "end_mib": 803.0,
+  "start_gib": 0.784,
+  "peak_gib": 31.315,
+  "end_gib": 0.784,
+  "peak_power_w": 582.51,
+  "mean_power_w": 543.91
+ },
+ "status_str": "success",
+ "completed": true,
+ "wall_sec": 759.0063,
+ "history_span_sec": 759.001,
+ "submit_sec": 0.004,
+ "prompt_id": "e442a9e0-8174-43e6-b7eb-e3ba8c6e45aa",
+ "ws_cached_nodes": [
+  "11",
+  "10",
+  "12",
+  "93",
+  "128",
+  "130",
+  "132",
+  "124"
+ ],
+ "ws_executed_order": [
+  "44",
+  "131",
+  "129",
+  "127",
+  "8",
+  "101",
+  "102"
+ ],
+ "phase_buckets_sec": {
+  "text_encoder_sec": 0.565,
+  "model_load_patch_sec": 0.0,
+  "sampler_sec": 733.5117,
+  "vae_decode_sec": 20.7305,
+  "save_video_sec": 4.1881,
+  "other_sec": 0.0027
+ },
+ "node_durations_sec": {
+  "44:CLIPTextEncode": 0.565,
+  "131:CFGGuider": 0.0011,
+  "129:RandomNoise": 0.0016,
+  "127:SamplerCustomAdvanced": 733.5117,
+  "8:VAEDecode": 20.7305,
+  "101:CreateVideo": 0.0038,
+  "102:SaveVideo": 4.1843
+ },
+ "output_files": [
+  "/opt/workspace-internal/ComfyUI/output/video/v3_hunyuan15_s2_hands_s42_00001_.mp4"
+ ],
+ "execution_error": null,
+ "history": {
+  "prompt": [
+   2,
+   "e442a9e0-8174-43e6-b7eb-e3ba8c6e45aa",
+   {
+    "11": {
+     "inputs": {
+      "clip_name1": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "clip_name2": "byt5_small_glyphxl_fp16.safetensors",
+      "type": "hunyuan_video_15",
+      "device": "default"
+     },
+     "class_type": "DualCLIPLoader",
+     "_meta": {
+      "title": "Load CLIP (Dual)"
+     }
+    },
+    "10": {
+     "inputs": {
+      "vae_name": "hunyuanvideo15_vae_fp16.safetensors"
+     },
+     "class_type": "VAELoader",
+     "_meta": {
+      "title": "Load VAE"
+     }
+    },
+    "8": {
+     "inputs": {
+      "samples": [
+       "127",
+       0
+      ],
+      "vae": [
+       "10",
+       0
+      ]
+     },
+     "class_type": "VAEDecode",
+     "_meta": {
+      "title": "VAE Decode"
+     }
+    },
+    "44": {
+     "inputs": {
+      "text": "One continuous 5-second shot. Exactly one person in frame: medium close-up of a barista with rolled-up sleeves standing behind a wooden counter in a sunlit cafe. With both hands clearly visible, he lifts a ceramic mug of hot coffee from a saucer, brings it toward his chest while thin steam rises from the cup, and sets it gently back down on the saucer. Crisp focus on hands and fingers, natural five-finger anatomy, warm morning window light, 50 mm lens, no cuts, no text, no other people. Sound: ceramic cup clinking softly on saucer, quiet cafe ambience.",
+      "clip": [
+       "11",
+       0
+      ]
+     },
+     "class_type": "CLIPTextEncode",
+     "_meta": {
+      "title": "CLIP Text Encode (Positive Prompt)"
+     }
+    },
+    "12": {
+     "inputs": {
+      "unet_name": "hunyuanvideo1.5_720p_t2v_fp16.safetensors",
+      "weight_dtype": "default"
+     },
+     "class_type": "UNETLoader",
+     "_meta": {
+      "title": "Load Diffusion Model"
+     }
+    },
+    "93": {
+     "inputs": {
+      "text": "",
+      "clip": [
+       "11",
+       0
+      ]
+     },
+     "class_type": "CLIPTextEncode",
+     "_meta": {
+      "title": "CLIP Text Encode (Negative Prompt)"
+     }
+    },
+    "128": {
+     "inputs": {
+      "scheduler": "simple",
+      "steps": 20,
+      "denoise": 1.0,
+      "model": [
+       "12",
+       0
+      ]
+     },
+     "class_type": "BasicScheduler",
+     "_meta": {
+      "title": "BasicScheduler"
+     }
+    },
+    "129": {
+     "inputs": {
+      "noise_seed": 42
+     },
+     "class_type": "RandomNoise",
+     "_meta": {
+      "title": "RandomNoise"
+     }
+    },
+    "130": {
+     "inputs": {
+      "sampler_name": "euler"
+     },
+     "class_type": "KSamplerSelect",
+     "_meta": {
+      "title": "KSamplerSelect"
+     }
+    },
+    "131": {
+     "inputs": {
+      "cfg": 6.0,
+      "model": [
+       "132",
+       0
+      ],
+      "positive": [
+       "44",
+       0
+      ],
+      "negative": [
+       "93",
+       0
+      ]
+     },
+     "class_type": "CFGGuider",
+     "_meta": {
+      "title": "CFG Guider"
+     }
+    },
+    "132": {
+     "inputs": {
+      "shift": 7.0,
+      "model": [
+       "12",
+       0
+      ]
+     },
+     "class_type": "ModelSamplingSD3",
+     "_meta": {
+      "title": "ModelSamplingSD3"
+     }
+    },
+    "127": {
+     "inputs": {
+      "noise": [
+       "129",
+       0
+      ],
+      "guider": [
+       "131",
+       0
+      ],
+      "sampler": [
+       "130",
+       0
+      ],
+      "sigmas": [
+       "128",
+       0
+      ],
+      "latent_image": [
+       "124",
+       0
+      ]
+     },
+     "class_type": "SamplerCustomAdvanced",
+     "_meta": {
+      "title": "SamplerCustomAdvanced"
+     }
+    },
+    "102": {
+     "inputs": {
+      "filename_prefix": "video/v3_hunyuan15_s2_hands_s42",
+      "format": "auto",
+      "video": [
+       "101",
+       0
+      ],
+      "format.codec": "h264"
+     },
+     "class_type": "SaveVideo",
+     "_meta": {
+      "title": "Save Video"
+     }
+    },
+    "101": {
+     "inputs": {
+      "fps": 24.0,
+      "bit_depth": "auto",
+      "color_space": "sRGB",
+      "chroma_subsampling": "auto",
+      "codec": "none",
+      "images": [
+       "8",
+       0
+      ]
+     },
+     "class_type": "CreateVideo",
+     "_meta": {
+      "title": "Create Video"
+     }
+    },
+    "124": {
+     "inputs": {
+      "width": 1280,
+      "height": 720,
+      "length": 121,
+      "batch_size": 1
+     },
+     "class_type": "EmptyHunyuanVideo15Latent",
+     "_meta": {
+      "title": "Empty Hunyuan Video 1.5 Latent"
+     }
+    }
+   },
+   {
+    "client_id": "studyv3-45b748e7ed",
+    "create_time": 1797946636554
+   },
+   [
+    "102"
+   ]
+  ],
+  "outputs": {
+   "102": {
+    "images": [
+     {
+      "filename": "v3_hunyuan15_s2_hands_s42_00001_.mp4",
+      "subfolder": "video",
+      "type": "output",
+      "metadata": {
+       "kind": "video",
+       "width": 1280,
+       "height": 720,
+       "duration": 5.041666666666667,
+       "fps": 24.0,
+       "frame_count": 121
+      }
+     }
+    ],
+    "animated": [
+     true
+    ]
+   }
+  },
+  "status": {
+   "status_str": "success",
+   "completed": true,
+   "messages": [
+    [
+     "execution_start",
+     {
+      "prompt_id": "e442a9e0-8174-43e6-b7eb-e3ba8c6e45aa",
+      "timestamp": 1797946636555
+     }
+    ],
+    [
+     "execution_cached",
+     {
+      "nodes": [
+       "11",
+       "10",
+       "12",
+       "93",
+       "128",
+       "130",
+       "132",
+       "124"
+      ],
+      "prompt_id": "e442a9e0-8174-43e6-b7eb-e3ba8c6e45aa",
+      "timestamp": 1797946636558
+     }
+    ],
+    [
+     "execution_success",
+     {
+      "prompt_id": "e442a9e0-8174-43e6-b7eb-e3ba8c6e45aa",
+      "timestamp": 1797947395556
+     }
+    ]
+   ]
+  },
+  "meta": {
+   "102": {
+    "node_id": "102",
+    "display_node": "102",
+    "parent_node": null,
+    "real_node_id": "102"
+   }
+  }
+ }
+}
