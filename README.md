@@ -55,7 +55,7 @@ phase breakdown (`Text Encoder` vs `Sampler` vs `VAE`), and `ebur128` LUFS audio
    motion/hands). Even at the camera-gated `motion >= 1 & cam >= 1` bar (`3/12 = 25%`), it costs
    **US\$ 0.080 per acceptable take** — costlier than both `LTX-2.5` and `Wan 14B + Lightning`.
 2. **`LTX-2.5 distilled int8` paired top sample approval (`11/12 = 91.7%`, 95% CI `65–99%`) with
-   a `6×` to `29×` speed advantage (US\$ 0.0052/usable take):** the only model to go `3/3`
+   a `4×` to `29×` speed advantage (US\$ 0.0052/usable take):** the only model to go `3/3`
    commercial-usable on full-body barefoot beach walking with lateral camera tracking (`s3_walk`),
    `3/3` on golden-hour portrait (`s1_portrait`) and rainy night (`s4_night`), and `2/3`
    commercial (`3/3` acceptable+) on coffee-mug hand interaction (`s2_hands`), plus native stereo
@@ -170,6 +170,11 @@ cp -r skills/rtx5090-open-video ~/.gemini/config/skills/
   McNemar `p = 0.001`), provide suggestive evidence against `Wan 14B + Lightning` (`p = 0.070`),
   and do **not** separate `LTX-2.5` from `Hunyuan 1.5` in visual pass rate (`6/7` vs `5/7`,
   `p = 1.00`). Qualitative failure notes were written post-unblinding.
+- **Four scenes, not twelve independent samples:** the 3 seeds of a scene share its prompt, so those
+  p-values overstate the evidence. Counting each scene once, `LTX-2.5` vs `Wan 5B` is `4` scenes to `0`
+  (`p = 0.125`), and vs `Wan 14B + Lightning` `2` to `0` (`p = 0.50`).
+- **Blinding and audio:** names, codec and sound were hidden, but brightness alone still told the models
+  apart in 2 of 4 scenes. Audio loudness was measured; its quality and sync were not.
 
 ## Licence, attribution and disclosure
 

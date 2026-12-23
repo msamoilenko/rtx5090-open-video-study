@@ -41,7 +41,7 @@ APIs stay symmetric:
 
 ## 2. Cost per clip vs Cost per Commercial-Usable Take (Study v3, `--use-sage-attention`, US\$ 0.646/h)
 
-From Study v3's **43/43 leak-proof blind motion evaluation** ([docs/study-v3-2026-12-22.md](study-v3-2026-12-22.md)):
+From Study v3's **43/43 blind motion evaluation** ([docs/study-v3-2026-12-22.md](study-v3-2026-12-22.md)):
 
 | Model (`--use-sage-attention`) | Warm new-prompt time | Marginal GPU+disk cost / clip | Blind Commercial-Usable (`subj=1 & mot=2`, 95% CI) | **Marginal GPU Cost / Usable Take** | Blind Acceptable+ (`subj=1 & mot>=1 & cam>=1`) | Marginal GPU Cost / Acceptable+ Take |
 |---|---:|---:|---:|---:|---:|---:|
@@ -83,9 +83,9 @@ all_in_cost_per_usable_take = (hourly_rate × instance_hours + download_gb × ne
   outweigh GPU savings on tiny one-off jobs.
 - **Batch exploration, 30–500+ clips/session, open-weights privacy/control, or rapid pre-vis
   with native ambient audio:** **LTX-2.5 on a rented >= 575 W RTX 5090** delivered commercial-grade
-  720p takes at **US\$ 0.005 marginal (and < US\$ 0.04 all-in at 25+ clips)** — roughly **15–100×
-  cheaper per usable take** than US\$ 0.50–1.00 commercial API calls (which themselves also
-  require retries).
+  720p takes at **US\$ 0.005 marginal (and < US\$ 0.04 all-in at 25+ clips)**. No multiple
+  against commercial APIs is claimed: the prices in section 3 were not verified, and the usable-take
+  rate of those services was not measured.
 - **Close-up / medium shots under Apache-2.0 licensing:** **Wan 2.2 A14B + 4-step Lightning**
   with `--use-sage-attention` delivers **US\$ 0.065 per commercial take** on portrait/hand shots,
   with zero commercial revenue-cap clauses (unlike community licences on LTX-2.x and Hunyuan).

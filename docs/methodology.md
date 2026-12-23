@@ -4,7 +4,7 @@ A complete technical record of what ran, on which machine, and how every figure 
 repository was measured by Marcelo Samoilenko on 2026-12-21 and 2026-12-22 (UTC). For the
 flagship controlled protocol (single 575 W host, `--use-sage-attention`, WebSocket per-node
 timing across 3 isolated regimes, 17-checkpoint SHA-256 manifest + exact byte-size verification,
-and 43/43 leak-proof blind human motion evaluation), see **[docs/study-v3-2026-12-22.md](study-v3-2026-12-22.md)**.
+and 43/43 blind human motion evaluation), see **[docs/study-v3-2026-12-22.md](study-v3-2026-12-22.md)**.
 
 ## Hosts and instances
 

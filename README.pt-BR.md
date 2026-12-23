@@ -59,10 +59,10 @@ WebSocket (`Text Encoder` / `Sampler` / `VAE`) e loudness em LUFS (`ebur128`):
    (`mov>=1 & cam>=1`: `3/12 = 25%`), ele sai a **US\$ 0,080 por take aceitável** — mais caro por
    take útil que o `LTX-2.5` e que o `Wan 14B + Lightning`.
 2. **`LTX-2.5 distilled int8` combinou o topo de aprovação da amostra (`11/12 = 91,7%`, IC 95%
-   `65–99%`) com vantagem de `6×` a `29×` em velocidade (US\$ 0,0052/take comercial):** único a
+   `65–99%`) com vantagem de `4×` a `29×` em velocidade (US\$ 0,0052/take comercial):** único a
    fazer `3/3` comercial na caminhada de corpo inteiro com câmera lateral (`s3_walk`), `3/3` em
    retrato golden hour (`s1_portrait`) e noite de chuva (`s4_night`) e `2/3` comercial (`3/3`
-   aceitável+) em mãos com xícara (`s2_hands`), gerando áudio estéreo sincronizado (`mediana
+   aceitável+) em mãos com xícara (`s2_hands`), gerando áudio estéreo nativo (`mediana
    -37,5 LUFS`).
 3. **Contagem prescritiva (`"Exactly one person in frame ... no other people"`) bateu `43/43`
    (`100%`) de sujeito único em todos os modelos:** o `Wan 14B + Lightning` (que duplicava
@@ -168,6 +168,11 @@ cp -r skills/rtx5090-open-video ~/.gemini/config/skills/
   frente ao `Wan 14B + Lightning` (`p = 0,070`) e **não** separam `LTX-2.5` do `Hunyuan 1.5` em
   taxa de aprovação visual (`6/7` vs `5/7`, `p = 1,00`). As descrições qualitativas de defeitos
   foram anotadas pós-desblindagem.
+- **Quatro cenas, não doze amostras independentes:** as 3 seeds de uma cena usam o mesmo prompt, então
+  esses p-valores exageram a evidência. Contando cada cena uma vez, `LTX-2.5` vs `Wan 5B` dá `4` cenas a
+  `0` (`p = 0,125`), e vs `Wan 14B + Lightning`, `2` a `0` (`p = 0,50`).
+- **Cegamento e áudio:** nome, codec e som foram ocultados, mas só o brilho ainda separava os modelos em
+  2 das 4 cenas. O volume do áudio foi medido; a qualidade e a sincronia, não.
 
 ## Licença, atribuição e disclosure
 
