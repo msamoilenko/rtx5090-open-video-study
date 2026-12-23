@@ -7,6 +7,7 @@ import os
 import signal
 import subprocess
 import sys
+import tarfile
 import tempfile
 import threading
 import time
@@ -427,6 +428,38 @@ class RealTransfer(unittest.TestCase):
         self.assertIsNone(self.fetch(keep=6000))
         self.assertIsNone(self.fetch(status="error"))
         self.assertEqual(list((self.d / "clips").iterdir()), [])
+
+    def archive(self, members, mode="w"):
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode=mode) as tar:
+            for name, size in members:
+                info = tarfile.TarInfo(name)
+                info.size = size
+                tar.addfile(info, io.BytesIO(b"x" * size))
+        buf.seek(0)
+        return buf
+
+    def test_hostile_archives_are_refused(self):
+        ok = [("a.json", 5), ("vram_a.csv", 5), ("a_00001_.mp4", 50)]
+        self.assertEqual(set(rs.read_run_tar(self.archive(ok), "a")), {n for n, _ in ok})
+        with mock.patch.object(rs, "MAX_FETCH_BYTES", 60):
+            self.assertEqual(len(rs.read_run_tar(self.archive(ok), "a")), 3)  # exactly at the cap
+        with mock.patch.object(rs, "MAX_FETCH_BYTES", 59), self.assertRaises(ValueError):
+            rs.read_run_tar(self.archive(ok), "a")
+        for name in ("../a.json", "/etc/a.json", "b.json", "a_x.sh", "x/a_00001_.mp4"):
+            with self.subTest(name):
+                self.assertEqual(rs.read_run_tar(self.archive([(name, 5)]), "a"), {})
+        with self.assertRaises(tarfile.TarError):
+            rs.read_run_tar(self.archive(ok, "w:gz"), "a")
+
+    def test_endless_stream_is_cut_at_the_cap(self):
+        self.tool("ssh", "exec cat /dev/zero\n")
+        t0 = time.time()
+        with mock.patch.object(rs, "MAX_FETCH_BYTES", 1 << 20), mock.patch.object(rs.time, "sleep"), \
+                mock.patch.object(rs, "log") as log:
+            self.assertIsNone(rs.fetch_run("h", 1, None, "a", self.d / "clips", self.d / "res", tries=1))
+        self.assertLess(time.time() - t0, 10)
+        self.assertIn("CalledProcessError", log.call_args.args[0])
 
     def test_dl_reports_download_and_rename_failures(self):
         script = (ROOT / "scripts/remote/dl.sh").read_text().replace("/root/bench", f"{self.d}/b").replace(

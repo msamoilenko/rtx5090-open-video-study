@@ -376,6 +376,25 @@ def scp_to(host, port, ssh_key, local_path: Path, remote_path: str, timeout=120,
             time.sleep(5)
 
 
+# The host belongs to a stranger: nothing it sends may fill the disk or the memory of this machine.
+MAX_FETCH_BYTES = 256 << 20  # the largest clip so far is under 10 MB
+
+
+def read_run_tar(buf, label):
+    """The run's own files from an uncompressed tar, as {name: bytes}. Other members are never read."""
+    files, total = {}, 0
+    with tarfile.open(fileobj=buf, mode="r:") as tar:
+        for m in tar:
+            total += m.size
+            wanted = m.name in (f"{label}.json", f"vram_{label}.csv") or re.fullmatch(
+                re.escape(label) + r"_[0-9_]+\.mp4", m.name)
+            if total > MAX_FETCH_BYTES:
+                raise ValueError(f"archive declares more than {MAX_FETCH_BYTES} bytes")
+            if wanted and m.isreg() and not m.issparse():
+                files[m.name] = tar.extractfile(m).read()
+    return files
+
+
 def fetch_run(host, port, ssh_key, label, clips_dir: Path, res_dir: Path, kh_file=None, tries=2):
     """Copy one finished run in a single connection. Returns (json, clip path) or None.
     The VRAM CSV is optional: missing telemetry must not cost a paid clip."""
@@ -390,10 +409,10 @@ def fetch_run(host, port, ssh_key, label, clips_dir: Path, res_dir: Path, kh_fil
     for attempt in range(tries):
         try:
             with tempfile.TemporaryFile() as buf:
-                subprocess.run(cmd, stdout=buf, stderr=subprocess.DEVNULL, check=True, timeout=120)
+                # ulimit counts 512-byte blocks and kills ssh when its output file passes the cap.
+                subprocess.run(["/bin/sh", "-c", f'ulimit -f {MAX_FETCH_BYTES // 512}; exec "$@"', "sh", *cmd], stdout=buf, stderr=subprocess.DEVNULL, check=True, timeout=120)
                 buf.seek(0)
-                with tarfile.open(fileobj=buf) as tar:
-                    files = {Path(m.name).name: tar.extractfile(m).read() for m in tar if m.isfile()}
+                files = read_run_tar(buf, label)
             rj = json.loads(files[f"{label}.json"])
             if rj.get("status_str") != "success":
                 return None
