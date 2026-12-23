@@ -24,6 +24,7 @@ import http.client
 import json
 import os
 import re
+import resource
 import shutil
 import signal
 import subprocess
@@ -335,6 +336,16 @@ def _kh_opts(kh_file: Path | None) -> list[str]:
     return ["-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null"]
 
 
+def run_capped(cmd, max_bytes, **kw):
+    """subprocess.run that kills `cmd` when an output file passes `max_bytes`. The host belongs to a
+    stranger: nothing it sends may fill the disk or the memory of this machine."""
+    return subprocess.run(
+        cmd, preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_FSIZE, (max_bytes, max_bytes)), **kw)
+
+
+MAX_OUTPUT_BYTES = 8 << 20  # command output; the largest is about 1 MB of ComfyUI logs
+
+
 def ssh_cmd(host, port, ssh_key, remote_script, timeout=120, via_stdin=False, kh_file: Path | None = None):
     cmd = [
         "ssh",
@@ -348,11 +359,17 @@ def ssh_cmd(host, port, ssh_key, remote_script, timeout=120, via_stdin=False, kh
     if ssh_key:
         cmd += ["-i", ssh_key]
     cmd += [f"root@{host}", "bash -s" if via_stdin else remote_script]
-    try:
-        return subprocess.run(cmd, input=remote_script if via_stdin else None, capture_output=True,
-                              text=True, timeout=timeout)
-    except subprocess.TimeoutExpired:
-        return subprocess.CompletedProcess(cmd, 124, "", f"ssh timeout after {timeout}s")
+    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        try:
+            rc = run_capped(cmd, MAX_OUTPUT_BYTES, input=(remote_script if via_stdin else "").encode(),
+                            stdout=out, stderr=err, timeout=timeout).returncode
+        except subprocess.TimeoutExpired:
+            return subprocess.CompletedProcess(cmd, 124, "", f"ssh timeout after {timeout}s")
+        texts = []
+        for f in (out, err):
+            f.seek(0)
+            texts.append(f.read().decode("utf-8", "replace"))
+        return subprocess.CompletedProcess(cmd, rc, *texts)
 
 
 def scp_to(host, port, ssh_key, local_path: Path, remote_path: str, timeout=120, kh_file: Path | None = None):
@@ -376,22 +393,31 @@ def scp_to(host, port, ssh_key, local_path: Path, remote_path: str, timeout=120,
             time.sleep(5)
 
 
-# The host belongs to a stranger: nothing it sends may fill the disk or the memory of this machine.
-MAX_FETCH_BYTES = 256 << 20  # the largest clip so far is under 10 MB
+MAX_FETCH_BYTES = 64 << 20  # the largest clip so far is under 5 MB
 
 
 def read_run_tar(buf, label):
-    """The run's own files from an uncompressed tar, as {name: bytes}. Other members are never read."""
-    files, total = {}, 0
-    with tarfile.open(fileobj=buf, mode="r:") as tar:
-        for m in tar:
-            total += m.size
-            wanted = m.name in (f"{label}.json", f"vram_{label}.csv") or re.fullmatch(
-                re.escape(label) + r"_[0-9_]+\.mp4", m.name)
-            if total > MAX_FETCH_BYTES:
-                raise ValueError(f"archive declares more than {MAX_FETCH_BYTES} bytes")
-            if wanted and m.isreg() and not m.issparse():
-                files[m.name] = tar.extractfile(m).read()
+    """The run's own files from a plain tar, as {name: bytes}. Not `tarfile`: it interprets extension
+    headers and negative sizes before the caller can check them. Here every other entry is skipped unread."""
+    end = buf.seek(0, os.SEEK_END)
+    files, pos = {}, 0
+    while pos + 512 <= end:
+        buf.seek(pos)
+        head = buf.read(512)
+        if not head.strip(b"\0"):
+            break
+        size = re.fullmatch(rb"([0-7]{1,11})[ \0]*", head[124:136])
+        if head[257:262] != b"ustar" or not size:
+            raise ValueError("not a plain tar header")
+        size, data = int(size[1], 8), pos + 512
+        if data + size > end:
+            raise ValueError("tar entry is longer than what was received")
+        name = head[:100].rstrip(b"\0").decode("ascii", "replace")
+        if head[156:157] in (b"0", b"\0") and (
+                name in (f"{label}.json", f"vram_{label}.csv") or re.fullmatch(re.escape(label) + r"_[0-9_]+\.mp4", name)):
+            buf.seek(data)
+            files[name] = buf.read(size)
+        pos = data + (size + 511) // 512 * 512
     return files
 
 
@@ -409,9 +435,7 @@ def fetch_run(host, port, ssh_key, label, clips_dir: Path, res_dir: Path, kh_fil
     for attempt in range(tries):
         try:
             with tempfile.TemporaryFile() as buf:
-                # ulimit counts 512-byte blocks and kills ssh when its output file passes the cap.
-                subprocess.run(["/bin/sh", "-c", f'ulimit -f {MAX_FETCH_BYTES // 512}; exec "$@"', "sh", *cmd], stdout=buf, stderr=subprocess.DEVNULL, check=True, timeout=120)
-                buf.seek(0)
+                run_capped(cmd, MAX_FETCH_BYTES, stdout=buf, stderr=subprocess.DEVNULL, check=True, timeout=120)
                 files = read_run_tar(buf, label)
             rj = json.loads(files[f"{label}.json"])
             if rj.get("status_str") != "success":
@@ -424,7 +448,7 @@ def fetch_run(host, port, ssh_key, label, clips_dir: Path, res_dir: Path, kh_fil
             else:
                 log(f"{label}: clip copied, VRAM trace missing")
             return rj, clips_dir / clip
-        except (subprocess.SubprocessError, tarfile.TarError, OSError, ValueError, LookupError) as e:
+        except (subprocess.SubprocessError, OSError, ValueError, LookupError) as e:
             log(f"Copy-back of {label} failed ({type(e).__name__}), attempt {attempt + 1}/{tries}")
             time.sleep(5)
     return None

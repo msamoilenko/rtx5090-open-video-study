@@ -439,27 +439,50 @@ class RealTransfer(unittest.TestCase):
         buf.seek(0)
         return buf
 
-    def test_hostile_archives_are_refused(self):
-        ok = [("a.json", 5), ("vram_a.csv", 5), ("a_00001_.mp4", 50)]
-        self.assertEqual(set(rs.read_run_tar(self.archive(ok), "a")), {n for n, _ in ok})
-        with mock.patch.object(rs, "MAX_FETCH_BYTES", 60):
-            self.assertEqual(len(rs.read_run_tar(self.archive(ok), "a")), 3)  # exactly at the cap
-        with mock.patch.object(rs, "MAX_FETCH_BYTES", 59), self.assertRaises(ValueError):
-            rs.read_run_tar(self.archive(ok), "a")
+    def test_only_the_expected_files_are_read(self):
+        ok = [("a.json", 5), ("vram_a.csv", 0), ("a_00001_.mp4", 1500)]
+        for fmt in (tarfile.USTAR_FORMAT, tarfile.GNU_FORMAT, tarfile.PAX_FORMAT):
+            with mock.patch.object(tarfile.TarFile, "format", fmt):
+                extra = "x" * (99 if fmt == tarfile.USTAR_FORMAT else 150)  # 150 needs an extension header
+                got = rs.read_run_tar(self.archive([(extra, 700), *ok]), "a")
+            self.assertEqual({n: len(b) for n, b in got.items()}, dict(ok))
         for name in ("../a.json", "/etc/a.json", "b.json", "a_x.sh", "x/a_00001_.mp4"):
             with self.subTest(name):
                 self.assertEqual(rs.read_run_tar(self.archive([(name, 5)]), "a"), {})
-        with self.assertRaises(tarfile.TarError):
-            rs.read_run_tar(self.archive(ok, "w:gz"), "a")
 
-    def test_endless_stream_is_cut_at_the_cap(self):
-        self.tool("ssh", "exec cat /dev/zero\n")
+    def test_hostile_headers_are_refused(self):
+        good = self.archive([("a.json", 5)]).getvalue()
+        edit = lambda at, new: io.BytesIO(good[:at] + new + good[at + len(new):])
+        for name, buf in (("negative size", edit(124, b"\xff" * 12)), ("minus sign", edit(124, b"-0000001000\0")),
+                          ("beyond the data", edit(124, b"77777777777\0")), ("blank size", edit(124, b"\0" * 12)),
+                          ("not a tar", edit(257, b"zzzzz")), ("compressed", self.archive([("a.json", 5)], "w:gz")),
+                          ("cut", io.BytesIO(good[:514]))):
+            with self.subTest(name), self.assertRaises(ValueError):
+                rs.read_run_tar(io.BytesIO(buf.getvalue().ljust(512, b"z")) if name == "compressed" else buf, "a")
+        for kind in b"1", b"2", b"5", b"x", b"g", b"L", b"K", b"S":  # links, folders and extensions carry no clip
+            self.assertEqual(rs.read_run_tar(edit(156, kind), "a"), {})
+
+    def test_oversized_stream_is_cut_at_the_cap(self):
+        # Finite on purpose: with the cap removed, an endless stream filled the disk (2026-12-22).
+        self.tool("ssh", "exec head -c 8000000 /dev/zero\n")
         t0 = time.time()
         with mock.patch.object(rs, "MAX_FETCH_BYTES", 1 << 20), mock.patch.object(rs.time, "sleep"), \
                 mock.patch.object(rs, "log") as log:
             self.assertIsNone(rs.fetch_run("h", 1, None, "a", self.d / "clips", self.d / "res", tries=1))
         self.assertLess(time.time() - t0, 10)
         self.assertIn("CalledProcessError", log.call_args.args[0])
+
+    def test_ssh_output_is_capped_and_normal_commands_still_work(self):
+        self.tool("ssh", 'cat; echo "to stderr" >&2; exit 7\n')
+        r = rs.ssh_cmd("h", 1, None, "olá", via_stdin=True)
+        self.assertEqual((r.returncode, r.stdout, r.stderr), (7, "olá", "to stderr\n"))
+        self.tool("ssh", "head -c 3000000 /dev/zero\n")
+        with mock.patch.object(rs, "MAX_OUTPUT_BYTES", 1 << 20):
+            r = rs.ssh_cmd("h", 1, None, "x")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertLessEqual(len(r.stdout), 1 << 20)
+        self.tool("ssh", "exec sleep 5\n")
+        self.assertEqual(rs.ssh_cmd("h", 1, None, "x", timeout=0.3).returncode, 124)
 
     def test_dl_reports_download_and_rename_failures(self):
         script = (ROOT / "scripts/remote/dl.sh").read_text().replace("/root/bench", f"{self.d}/b").replace(
