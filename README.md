@@ -6,8 +6,9 @@
 **LTX-2.5** (distilled int8, native audio), **Wan 2.2** (TI2V-5B fp16, T2V-A14B fp8, and
 T2V-A14B + 4-step Lightning LoRA), and **HunyuanVideo 1.5** (720p fp16) — run in ComfyUI v0.49.0
 on rented single-GPU **RTX 5090 (32 GiB)** instances at Vast.ai (`2026-12-21` to `2026-12-22`),
-producing **60 generated clips** (**43** in the controlled Study v3 + **17** in exploratory
-rounds v1/v2) for **US\$ 6.50 total Vast.ai spend**, with every raw MP4, 500 ms VRAM/power CSV,
+producing **76 generated clips** (**43** in the controlled Study v3, **17** in exploratory
+rounds v1/v2 and **16** in a same-host [attention speed A/B](docs/attention-ab-protocol.md)) for
+**US\$ 7.57 total Vast.ai spend** ([ledger](docs/costs.md)), with every raw MP4, 500 ms VRAM/power CSV,
 SHA-256 checkpoint manifest, Vast contract receipt, and blind scorecard in the repository.
 
 [Português (pt-BR)](README.pt-BR.md) · [Controlled Study v3 Report](docs/study-v3-2026-12-22.md) · [Methodology](docs/methodology.md) · [Costs vs APIs](docs/costs.md) · [Agent Skill (`SKILL.md`)](skills/rtx5090-open-video/SKILL.md)
@@ -111,6 +112,7 @@ benchmarks/study-v3-2026-12-21/  CONTROLLED STUDY v3: prompts.json, host_preflig
                                  contactsheets/, results.csv, ltx_audio_metrics.csv,
                                  blind_scorecard_raw.csv, blind_scores_unblinded.csv,
                                  results/ (WebSocket node JSONs + 500 ms VRAM CSVs), final/, logs/
+benchmarks/attention-ab-2026-12-22/  same-host SageAttention vs SDPA speed A/B (16 clips, not quality-rated)
 benchmarks/beach-v2-2026-12-21/  exploratory v2 (prescriptive beach prompt, 8 clips, SDPA)
 benchmarks/beach-2026-12-21/     exploratory beach v1 (4 clips, NJ 417W + Italy 582W, SDPA)
 benchmarks/night-2026-12-21/     exploratory night v1 (5 clips incl. 20-step Wan A14B, workflows/)

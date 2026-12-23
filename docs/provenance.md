@@ -13,7 +13,7 @@ Included in the published tree:
   manifest (`checkpoints_sha256.json`), committed blind-evaluation key & browser rater
   (`benchmarks/study-v3-2026-12-21/blind_eval/{.sealed_key.json,review.html,SCORECARD_TEMPLATE.csv}`),
   and upstream UI + converted API templates (`benchmarks/night-2026-12-21/workflows/`)
-- All 60 generated MP4 clips (`43` Study v3 + `17` exploratory v1/v2), synchronized `2×2` and
+- All 76 generated MP4 clips (`43` Study v3 + `17` exploratory v1/v2 + `16` attention A/B), synchronized `2×2` and
   side-by-side comparison MP4s, contact sheets (`benchmarks/*/contactsheets/`), and Study v3 raw
   and unblinded blind-evaluation scorecards (`blind_scorecard_raw.csv`,
   `blind_scores_unblinded.csv`)

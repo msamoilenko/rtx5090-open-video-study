@@ -50,8 +50,8 @@ and 43/43 blind human motion evaluation), see **[docs/study-v3-2026-12-22.md](st
 
 ## Standardized output specification
 
-- **121 frames · 24 fps · 5.0417 s · batch size 1**, verified with `ffprobe` on all 60 clip MP4s
-  (43 in Study v3 + 17 in exploratory v1/v2).
+- **121 frames · 24 fps · 5.0417 s · batch size 1**, verified with `ffprobe` on all 76 clip MP4s
+  (43 in Study v3, 17 in exploratory v1/v2 and 16 in the attention A/B).
 - Resolution: **`1280×704`** for Wan 2.2 (5B, A14B, A14B+Lightning) and LTX-2.5; **`1280×720`**
   (template-native) for HunyuanVideo 1.5.
 - Seeds: `42` in `night` and `beach` v1; `42` and `1234` in `beach-v2`.

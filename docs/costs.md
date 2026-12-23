@@ -14,7 +14,7 @@ APIs stay symmetric:
 
 ---
 
-## 1. Complete Vast.ai expenditure ledger (60 clips across v1, v2, and v3)
+## 1. Complete Vast.ai expenditure ledger (76 clips across v1, v2, v3 and the attention A/B)
 
 | Phase / Round | Contracts | Clips | Pure GPU+disk generation | Actual Vast account spend | Notes |
 |---|---:|---:|---:|---:|---|
@@ -22,7 +22,8 @@ APIs stay symmetric:
 | Exploratory `beach-v2` (PR, PyTorch SDPA) | 1 (`67197264`) | 8 | US\$ 0.7366 | US\$ 1.1985 | 75.5 min container life + ~116 GB downloaded |
 | Study v3 pre-flight screenings + SHA-256 capture | 4 (`67310598`..`908`) | 0 | US\$ 0.0000 | US\$ 0.8717 | 3 capped hosts (400/450/500 W) rejected in ~45 s each + 122.4 GB SHA-256 manifest capture on NY host |
 | **Study v3 production run (PA 575 W, SageAttention)** | **1 (`67315744`)** | **43** | **US\$ 1.5825** | **US\$ 2.2883** | **182.0 min container life (`US$ 0.64606/h`), `8,818.03 s` generation (`sum(cost_usd)`), 118.15 GB download (`17.4 min`)** |
-| **Grand Total** | **10 contracts** | **60 clips** | **US\$ 3.4592** | **US\$ 6.5030** | **Overall all-in: US\$ 0.108 / generated clip** (`US$ 0.053 / clip` on the clean 43-clip v3 instance) |
+| Same-host attention A/B (UK 575 W, SageAttention vs SDPA) | 2 (`67423049`, `67423732`) | 16 | US\$ 0.5247 | US\$ 1.0712 | Incl. a Norway host that never accepted SSH, dropped after 4.5 min |
+| **Grand Total** | **12 contracts** | **76 clips** | **US\$ 3.9839** | **US\$ 7.5742** | **Overall all-in: US\$ 0.100 / generated clip** (`US$ 0.053 / clip` on the clean 43-clip v3 instance) |
 
 *Receipt & provenance reconciliation note:*
 - For the 2026-12-21 exploratory v1/v2 rounds, `receipts/state_{night,beach,failed_cdi}_*.json`
@@ -36,6 +37,9 @@ APIs stay symmetric:
   (`3.5244 → 2.6527 = US$ 0.8717`), and the post-`67315744` settled balance observed on the Vast
   account was `US$ 0.3644` (`2.6527 → 0.3644 = US$ 2.2883`, `US$ 0.0344` above the `+3 s` JSON
   snapshot `US$ 2.2539`).
+- For the attention A/B, `receipts/state_attention-ab-2026-12-22_67423732.json` records
+  `net_spent_usd: 1.0142` right after teardown. The balance settled at `US$ 4.2933` when read again
+  later (`5.3644 → 4.2933 = US$ 1.0712`, `US$ 0.0569` above the snapshot), with no instances left.
 
 ---
 

@@ -35,7 +35,8 @@ all eight blocks are valid.
 - Wan A14B: v3 had estimated -39% across sessions.
 - Within one backend, the two repeats of a clip decode to identical frames. Between backends the clip changes
   (PSNR 22.7 dB for LTX-2.5, 20.3 dB for Wan): same scene and subject, different details. Quality was not judged.
-- Cost: US$ 1.0142 for the session, of which US$ 0.52 was generation. It includes a host in Norway that never
+- Cost: US$ 1.0712 settled for the session (US$ 1.0142 in the receipt taken right after teardown), of which
+  US$ 0.52 was generation. It includes a host in Norway that never
   accepted SSH and was dropped after 4.5 minutes.
 - The in-container teardown worked: the instance was gone within 30 s of the request sent from inside it, before
   the orchestrator sent its own.
