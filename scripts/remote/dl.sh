@@ -1,6 +1,7 @@
 #!/bin/bash
 set -u
 M=/opt/workspace-internal/ComfyUI/models
+rm -f /root/bench/dl_FAILED
 mkdir -p /root/bench/results "$M/diffusion_models" "$M/text_encoders" "$M/vae" "$M/loras" "$M/latent_upscale_models"
 
 W=https://huggingface.co/Comfy-Org/Wan-2.2/resolve/main/split_files
@@ -21,19 +22,26 @@ dl() {
     wget -q -c --tries=20 --read-timeout=60 --timeout=30 -O "$dest.part" "$url"
   fi
   local rc=$?
-  if [ $rc -eq 0 ]; then mv "$dest.part" "$dest"; fi
+  if [ $rc -eq 0 ]; then mv "$dest.part" "$dest"; rc=$?; fi
+  if [ $rc -ne 0 ]; then echo "$name" >> /root/bench/dl_FAILED; fi
   echo "$(date -u +%T) rc=$rc END $name size=$(stat -c%s "$dest.part" 2>/dev/null || stat -c%s "$dest" 2>/dev/null)"
 }
 
 chain_wan5() {
   dl "$W/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors" "$M/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors"
-  dl "$W/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors" "$M/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors"
   dl "$W/vae/wan2.2_vae.safetensors" "$M/vae/wan2.2_vae.safetensors"
+}
+chain_umt5() {
+  dl "$W/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors" "$M/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors"
 }
 chain_wan14() {
   dl "$W/diffusion_models/wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors" "$M/diffusion_models/wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors"
   dl "$W/diffusion_models/wan2.2_t2v_low_noise_14B_fp8_scaled.safetensors" "$M/diffusion_models/wan2.2_t2v_low_noise_14B_fp8_scaled.safetensors"
   dl "$W/vae/wan_2.1_vae.safetensors" "$M/vae/wan_2.1_vae.safetensors"
+  for n in high low; do
+    f="wan2.2_t2v_lightx2v_4steps_lora_v1.1_${n}_noise.safetensors"
+    dl "$W/loras/$f" "$M/loras/$f"
+  done
 }
 chain_hy() {
   dl "$H/diffusion_models/hunyuanvideo1.5_720p_t2v_fp16.safetensors" "$M/diffusion_models/hunyuanvideo1.5_720p_t2v_fp16.safetensors"
@@ -44,6 +52,7 @@ chain_hy() {
 chain_ltx() {
   if [ "${LTX_CONFIRM_LICENSE:-0}" != "1" ]; then
     echo "SKIP LTX-2.5: accept the LTX-2.x Community License at https://huggingface.co/Lightricks/LTX-2.5 and set LTX_CONFIRM_LICENSE=1"
+    echo "LTX licence not confirmed" >> /root/bench/dl_FAILED
     return 1
   fi
   dl "$L/diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors" "$M/diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
@@ -53,9 +62,13 @@ chain_ltx() {
   dl "$L/latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors" "$M/latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors"
 }
 
-chain_wan5 > /root/bench/dl_wan5.log 2>&1 &
-chain_wan14 > /root/bench/dl_wan14.log 2>&1 &
-chain_hy > /root/bench/dl_hy.log 2>&1 &
-chain_ltx > /root/bench/dl_ltx.log 2>&1 &
+# Subset to download; the default is every Study v3 model.
+WANT=" ${DL_MODELS:-wan5b wan14b_lightning hunyuan15 ltx25} "
+case "$WANT" in *" wan"*) chain_umt5 > /root/bench/dl_umt5.log 2>&1 & ;; esac
+case "$WANT" in *" wan5b "*) chain_wan5 > /root/bench/dl_wan5.log 2>&1 & ;; esac
+case "$WANT" in *" wan14b_lightning "*) chain_wan14 > /root/bench/dl_wan14.log 2>&1 & ;; esac
+case "$WANT" in *" hunyuan15 "*) chain_hy > /root/bench/dl_hy.log 2>&1 & ;; esac
+case "$WANT" in *" ltx25 "*) chain_ltx > /root/bench/dl_ltx.log 2>&1 & ;; esac
 wait
 echo "$(date -u +%T) ALL_DONE" > /root/bench/dl_DONE
+[ ! -s /root/bench/dl_FAILED ]

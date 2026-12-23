@@ -41,7 +41,7 @@ All timings below are measured on a verified **575 W RTX 5090 (`32,607 MiB`)** r
    **400 W, 450 W, and 500 W**. Always include `"gpu_max_power": {"gte": 575}` and
    `"verified": {"eq": true}` in `/api/v0/bundles/` queries (implemented in
    [pick_strict.py](https://github.com/msamoilenko/rtx5090-open-video-study/blob/main/scripts/pick_strict.py)), alongside `reliability2 >= 0.99`,
-   `disk_bw >= 1000`, `inet_down >= 500`, and `driver_version >= 580`.
+   `disk_bw >= 1000`, `inet_down >= 500`, and `driver_version >= 580`. Offers also state `pcie_bw`: ask for `>= 20`.
 2. **Run a 30-second hardware & kernel pre-flight before downloading weights:**
    Before starting 39–118 GB checkpoint downloads, verify over SSH:
    - `nvidia-smi --query-gpu=power.limit,memory.total --format=csv,noheader,nounits` →
@@ -55,6 +55,7 @@ All timings below are measured on a verified **575 W RTX 5090 (`32,607 MiB`)** r
    Stock `vastai/comfy:v0.49.0` falls back to PyTorch SDPA unless `--use-sage-attention` is passed
    explicitly. Across comparable ~575–586 W RTX 5090 sessions (`beach-v2` SDPA → `Study v3`
    `--use-sage-attention`), runtimes dropped **23% to 43%** with zero workflow edits.
+   On one host, the measured gain was 33% on Wan 14B + Lightning and 5% on LTX-2.5.
 4. **Download & SHA-256 verify all checkpoints before timed/production queues:**
    Verify `.safetensors` files against [checkpoints_sha256.json](https://github.com/msamoilenko/rtx5090-open-video-study/blob/main/benchmarks/study-v3-2026-12-21/checkpoints_sha256.json).
    Never run `wget` concurrently with generation (starves NVMe and PCIe offloading).

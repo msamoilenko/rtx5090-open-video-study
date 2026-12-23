@@ -72,7 +72,8 @@ phase breakdown (`Text Encoder` vs `Sampler` vs `VAE`), and `ebur128` LUFS audio
 5. **Cross-session runtime dropped 23–43% between stock `beach-v2` (PyTorch SDPA) and `Study v3`
    (`--use-sage-attention`):** across ~575–586 W verified RTX 5090 hosts (`Wan 5B` `144 → 111 s`,
    `Wan 14B Lightning` `246 → 151 s`, `Hunyuan 1.5` `1340 → 760 s`), with `< 1 s` warm variance
-   (cross-session comparison; intra-host A/B was not re-run under the US\$ 3.20 cap).
+   (cross-session comparison). A later [same-host A/B](docs/attention-ab-protocol.md) measured **−33%** on
+   `Wan 14B Lightning` (`224 → 149 s`) and only **−5%** on `LTX-2.5` (`22.6 → 21.5 s`).
 6. **3 of 4 cheapest `verified` RTX 5090 offers on Vast.ai were silently power-capped at
    400–500 W:** our pre-flight gate rejected `400 W`, `450 W`, and `500 W` hosts before we added
    `"gpu_max_power": {"gte": 575}` directly to `scripts/pick_strict.py`.
@@ -117,7 +118,7 @@ docs/                            study-v3-2026-12-22.md (EN), methodology.md (EN
                                  provenance.md (EN), v1/v2 session reports (pt-BR), assets/ (live PNGs)
 docs/reference/                  upstream Comfy-Org UI→API guide, object_info v0.49.0, MIT notice
 scripts/                         run_study_v3.py (autonomous orchestrator + watchdog),
-                                 make_blind_pack.py (CBR normalizer + HTML blind rater),
+                                 make_blind_pack.py (CBR normalizer + HTML blind rater), analyze_scores.py,
                                  pick_strict.py (with gpu_max_power >= 575), vast_api.py, remote/
 skills/rtx5090-open-video/       installable SKILL.md runbook for Claude Code, Antigravity & Codex
 receipts/                        Vast.ai per-instance JSON snapshots (created/destroyed UTC & spend)
@@ -130,12 +131,16 @@ logs/                            raw ComfyUI log from the exploratory night sess
    `mkdir -p ~/.config/vastai && chmod 700 ~/.config/vastai && printf '%s\n' "$VAST_API_KEY" > ~/.config/vastai/vast_api_key && chmod 600 ~/.config/vastai/vast_api_key`
 2. Review and accept the upstream **LTX-2.x Community License** at `https://huggingface.co/Lightricks/LTX-2.5` (and review Tencent Hunyuan's jurisdictional terms in [NOTICE.md](NOTICE.md)).
 3. Write the 48 API workflow JSONs to `final/` and preview estimated runtimes without spending money (local schedule check only, no remote ComfyUI schema check):
-   `python3 scripts/run_study_v3.py --dry-run`
-4. Run the full autonomous study with hard budget ceiling and dual teardown watchdogs:
-   `python3 scripts/run_study_v3.py --max-usd 3.00`
+   `mkdir benchmarks/my-rerun && cp benchmarks/study-v3-2026-12-21/prompts.json benchmarks/my-rerun/`
+   `python3 scripts/run_study_v3.py --study-dir benchmarks/my-rerun --dry-run`
+   *(A directory that already holds `results.csv` is refused, so a re-run cannot overwrite published evidence.)*
+4. Run the full autonomous study with a budget ceiling and three teardown layers:
+   `LTX_CONFIRM_LICENSE=1 python3 scripts/run_study_v3.py --study-dir benchmarks/my-rerun --max-usd 3.20`
    *(Automatically selects a `verified` `>= 575 W` RTX 5090, validates PCIe H2D + SageAttention + ComfyUI startup, downloads & SHA-256 verifies all 17 checkpoints, runs `cold` / `warm_new_prompt` / `warm_same_prompt` with WebSocket telemetry, copies every clip incrementally, confirms `instances: null`, and builds `blind_eval/review.html`. Use `make_blind_pack.py prepare benchmarks/study-v3-2026-12-21 --reuse-key` to reconstruct the exact committed blind pack for a second rater.)*
 5. Score the blind pack in your browser and unblind:
-   `python3 scripts/make_blind_pack.py score benchmarks/study-v3-2026-12-21 ~/Downloads/SCORECARD.csv`
+   `python3 scripts/make_blind_pack.py score benchmarks/my-rerun ~/Downloads/SCORECARD.csv --rater yourname`
+6. Recompute the statistics (works on the published v3 CSVs too):
+   `python3 scripts/analyze_scores.py benchmarks/study-v3-2026-12-21 benchmarks/study-v3-2026-12-21/blind_scores_unblinded.csv`
 
 ## Use as an Agent Skill (`Claude Code` · `Antigravity` · `Codex` · `Cursor`)
 

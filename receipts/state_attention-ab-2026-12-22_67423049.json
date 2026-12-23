@@ -1,0 +1,12 @@
+{
+ "instance_id": 67423049,
+ "offer_id": "55795633",
+ "geolocation": "Norway, NO",
+ "hourly_gpu_plus_disk_usd": 1.03071,
+ "inet_down_cost_per_gb": 0.00013020833333333333,
+ "image": "vastai/comfy:v0.49.0-cuda-13.2-py312",
+ "disk": 160,
+ "credit_before": 5.364436696840016,
+ "created_utc": "2026-12-23T00:10:50.470810+00:00",
+ "destroyed_utc": "2026-12-23T00:15:30.223859+00:00"
+}

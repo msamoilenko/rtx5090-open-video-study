@@ -11,5 +11,6 @@ scripts/state.json
 known_hosts
 *.bundle
 benchmarks/*/blind_eval/*.mp4
+benchmarks/*/blind_key.json
 benchmarks/*/orchestrator_daemon.log
 benchmarks/*/orchestrator.pid

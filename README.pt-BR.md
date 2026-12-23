@@ -75,8 +75,9 @@ WebSocket (`Text Encoder` / `Sampler` / `VAE`) e loudness em LUFS (`ebur128`):
    do LTX-2.5).
 5. **Comparando sessões ~575–586 W (`beach-v2` SDPA → `Study v3` `--use-sage-attention`), os
    tempos caíram 23% a 43%** (`Wan 5B` `144 → 111 s`, `Wan 14B Lightning` `246 → 151 s`,
-   `Hunyuan 1.5` `1340 → 760 s`), com variação warm `< 1 s` (comparação entre sessões; um A/B
-   intra-host não foi repetido dentro do teto de US\$ 3,20).
+   `Hunyuan 1.5` `1340 → 760 s`), com variação warm `< 1 s` (comparação entre sessões). Um
+   [A/B posterior no mesmo host](docs/attention-ab-protocol.md) mediu **−33%** no `Wan 14B Lightning`
+   (`224 → 149 s`) e só **−5%** no `LTX-2.5` (`22,6 → 21,5 s`).
 6. **3 das 4 ofertas RTX 5090 `verified` mais baratas na Vast.ai tinham corte silencioso de TDP
    (400 W, 450 W e 500 W):** barradas pelo pré-voo antes de incluirmos `"gpu_max_power": {"gte": 575}`
    direto em `scripts/pick_strict.py`.
@@ -116,7 +117,7 @@ docs/                            study-v3-2026-12-22.md (EN), methodology.md (EN
                                  provenance.md (EN), relatórios v1/v2 (pt-BR) e assets/ (prints ao vivo)
 docs/reference/                  guia UI→API da Comfy-Org, object_info v0.49.0 e licença MIT
 scripts/                         run_study_v3.py (orquestrador autônomo + watchdog),
-                                 make_blind_pack.py (normalizador CBR + avaliador cego HTML),
+                                 make_blind_pack.py (normalizador CBR + avaliador cego HTML), analyze_scores.py,
                                  pick_strict.py (com gpu_max_power >= 575), vast_api.py, remote/
 skills/rtx5090-open-video/       SKILL.md instalável para Claude Code, Antigravity, Codex e Cursor
 receipts/                        snapshots JSON por instância Vast.ai (UTC e gasto)
@@ -129,11 +130,15 @@ logs/                            log bruto do ComfyUI da sessão noturna v1
    `mkdir -p ~/.config/vastai && chmod 700 ~/.config/vastai && printf '%s\n' "$VAST_API_KEY" > ~/.config/vastai/vast_api_key && chmod 600 ~/.config/vastai/vast_api_key`
 2. Leia e aceite a licença upstream **LTX-2.x Community License** em `https://huggingface.co/Lightricks/LTX-2.5` (e confira as restrições jurisdicionais do Hunyuan em [NOTICE.md](NOTICE.md)).
 3. Gere localmente os 48 JSONs de workflow em `final/` e confira estimativas de tempo sem gastar nada (não valida schema contra um servidor ComfyUI remoto):
-   `python3 scripts/run_study_v3.py --dry-run`
-4. Dispare a corrida autônoma com teto de orçamento, verificação SHA-256 dos 17 pesos e duplo watchdog de destruição:
-   `python3 scripts/run_study_v3.py --max-usd 3.00`
+   `mkdir benchmarks/my-rerun && cp benchmarks/study-v3-2026-12-21/prompts.json benchmarks/my-rerun/`
+   `python3 scripts/run_study_v3.py --study-dir benchmarks/my-rerun --dry-run`
+   *(Pasta que já tem `results.csv` é recusada: uma nova corrida não sobrescreve a evidência publicada.)*
+4. Dispare a corrida autônoma com teto de orçamento, verificação SHA-256 dos pesos e três camadas de destruição da instância:
+   `LTX_CONFIRM_LICENSE=1 python3 scripts/run_study_v3.py --study-dir benchmarks/my-rerun --max-usd 3.20`
 5. Avalie o pacote cego no navegador (`blind_eval/review.html`; use `make_blind_pack.py prepare benchmarks/study-v3-2026-12-21 --reuse-key` para recriar exatamente os mesmos 43 MP4s cegos para um 2º avaliador) e destrave as métricas:
-   `python3 scripts/make_blind_pack.py score benchmarks/study-v3-2026-12-21 ~/Downloads/SCORECARD.csv`
+   `python3 scripts/make_blind_pack.py score benchmarks/my-rerun ~/Downloads/SCORECARD.csv --rater seunome`
+6. Recalcule as estatísticas (funciona também nos CSVs publicados do v3):
+   `python3 scripts/analyze_scores.py benchmarks/study-v3-2026-12-21 benchmarks/study-v3-2026-12-21/blind_scores_unblinded.csv`
 
 ## Usar como Agent Skill (`Claude Code` · `Antigravity` · `Codex` · `Cursor`)
 

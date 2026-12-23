@@ -324,7 +324,8 @@ def main():
     }
     print(json.dumps(summary_line))
     if res["status_str"] != "success" or not out_files:
-        sys.exit(4)
+        # 4 = the model failed (a result); 6 = out of time; 5 = lost connection (worth a retry).
+        sys.exit(4 if res["execution_error"] or res["status_str"] == "error" else 6 if ws_res.get("timeout") else 5)
 
 
 if __name__ == "__main__":

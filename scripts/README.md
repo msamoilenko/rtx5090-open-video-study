@@ -1,22 +1,37 @@
 # Scripts
 
-These are the scripts used in the December 2026 runs, sanitized for publication:
+These are the scripts from the December 2026 runs, sanitized for publication and fixed since
+(offline tests: `python3 -m unittest discover -s tests`):
 `VAST_API_KEY` is read from the environment (or `~/.config/vastai/vast_api_key`), `dl*.sh`
 creates `/root/bench/results` and requires explicit opt-in for gated LTX-2.5 weights, and
 `run_one.py` persists `history_span_sec` before writing the JSON output.
 
-- `run_study_v3.py [--dry-run] [--max-usd 3.00]` — full autonomous Mac orchestrator used for
-  Study v3 (`benchmarks/study-v3-2026-12-21/`): selects a `verified` `gpu_max_power >= 575 W`
-  RTX 5090 offer, runs a 30 s pre-flight gate (`power.limit`, PCIe H2D bandwidth, Hugging Face
-  throughput, `--use-sage-attention` numerical equivalence, ComfyUI smoke startup), completes
-  100% of checkpoint downloads before timing, restarts ComfyUI cleanly before each model's
-  `cold` run, copies results incrementally, enforces a dual watchdog budget cap, confirms
-  `instances: null`, and builds the blind evaluation pack.
-- `make_blind_pack.py prepare|score <study_dir> [scorecard.csv]` — normalizes every clip to
-  identical `1280×704` `8 Mbps` CBR silent MP4s with `-map_metadata -1`, measures LTX-2.5
-  `ebur128` integrated LUFS, generates the local browser blind rater (`blind_eval/review.html`)
-  plus mode-`600` `.sealed_key.json`, and computes unblinded approval rates and cost per usable
-  take.
+- `run_study_v3.py --study-dir DIR [--dry-run] [--max-usd 3.00]` — autonomous Mac orchestrator. It
+  runs the study described by `DIR/prompts.json` and refuses a directory that already holds
+  `results.csv`. It asks Vast only for `verified` RTX 5090 offers that state `gpu_max_power >= 575 W` and
+  `pcie_bw >= 20 GB/s`, tries up to 8 within the same budget, and rejects the host before any download unless
+  `power.limit >= 575 W`, VRAM `>= 32600 MiB`, pinned PCIe H2D `>= 20 GB/s`, four
+  parallel Hugging Face streams `>= 45 MB/s` in total and the SageAttention check pass. Checkpoints are SHA-256 verified before timing.
+  One budget covers the whole session, rejected hosts included. A detached watchdog is armed before
+  the rent request and finds contracts by session label; teardown repeats `DELETE` until Vast lists
+  nothing, and exits with code 3 if it cannot confirm. If a rent request gets no clear answer and no
+  contract shows up, a watchdog keeps looking for 24 h. No generation may use the last 10 minutes
+  before the watchdog deadline. An in-container deadline process is a third
+  layer; Vast does not document its permission, but it worked on 2026-12-23. Each completed session tests it. Failed runs are
+  recorded in `results.csv`, and a session that stops early still packs the clips it recovered. LTX-2.5 needs `LTX_CONFIRM_LICENSE=1` from you.
+  Changed after Study v3 ran: the v3 run measured PCIe without rejecting on it, sent one `DELETE`,
+  and disarmed its watchdog before confirmation.
+- `make_blind_pack.py prepare DIR [--reuse-key]` — normalizes every clip to `1280×704` `8 Mbps` CBR
+  silent MP4s without metadata, measures LTX-2.5 `ebur128` LUFS and writes `blind_eval/` (safe to
+  hand to a rater) plus `blind_key.json` and its SHA-256 beside it. Refuses
+  clips whose metadata or size would give the model away. An existing key is never replaced.
+- `make_blind_pack.py score DIR SCORECARD.csv --rater NAME` — unblinds a complete scorecard into
+  `blind_scores_NAME.csv`; incomplete cards and existing outputs are refused.
+- `analyze_scores.py DIR SCORES.csv [SECOND.csv]` — recomputes approval rates, Wilson intervals,
+  McNemar, scene-level test, cost per usable take, attention A/B and Cohen's kappa. When `prompts.json`
+  has an `analysis` block, it also prints the decision under those rules, which needs two scorecards.
+- `ai_rate.py DIR --rater gemini|astra|claude --out DIR2` — rates a blind pack with an AI model, one isolated
+  clip per call. None is accepted as a rater so far: see `docs/ai-rater-calibration.md`.
 - `remote/run_one_v3.py` — on-instance ComfyUI WebSocket (`/ws`) + 500 ms `nvidia-smi` runner
   recording exact per-node execution durations (`text_encoder_sec`, `sampler_sec`,
   `vae_decode_sec`).

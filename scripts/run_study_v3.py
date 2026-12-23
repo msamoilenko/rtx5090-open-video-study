@@ -1,37 +1,39 @@
 #!/usr/bin/env python3
-"""Autonomous end-to-end orchestrator for RTX 5090 Open Video Study v3.
+"""Autonomous end-to-end orchestrator for the RTX 5090 open-video studies (v3 onwards).
 
-Features:
-- Hard budget cap (`MAX_USD = 3.20`, scheduling cutoff `3.12`, independent local
-  watchdog process that calls Vast `DELETE /instances/<id>/` at the exact wall-clock
-  budget deadline even if this process is killed).
-- `VAST_API_KEY` stays strictly on the local machine (never sent to the rented host).
-- 30-second pre-flight hardware gate on boot: rejects power-capped RTX 5090s (< 575 W),
-  measures 4 GiB pinned H2D PCIe bandwidth, probes `--use-sage-attention` numerical
-  equivalence against PyTorch SDPA on `cuda:0`.
-- 100% checkpoint downloads + SHA-256 manifest + `sync` completed before timing starts.
-- Clean ComfyUI process restart before each model's `cold` run (`start_mib ~ 500 MiB`,
-  zero cross-model `execution_cached` contamination), then measures `cold`,
-  `warm_new_prompt`, and `warm_same_prompt` via WebSocket node telemetry.
-- Incremental `scp` after every single clip + automatic `make_blind_pack.py prepare`
-  at teardown, plus guaranteed `try / finally` instance destruction & `instances: null`
-  confirmation.
+The study is defined by `<study-dir>/prompts.json`. A directory that already holds
+`results.csv` is never written again: published evidence cannot be overwritten by a re-run.
+
+- Budget: one ceiling for the whole session, rejected hosts included. Teardown layers: this
+  process, a detached local watchdog armed before the rent request, and a deadline process
+  inside the container. The watchdog finds contracts by session label, so it also covers a
+  contract whose creation response was lost; it is killed only after Vast lists none.
+- `VAST_API_KEY` never leaves this machine; the container layer uses the per-instance key.
+- Hardware gate before any download: see `preflight_rejection`.
+- All checkpoints are downloaded and SHA-256 verified before timing starts.
+- ComfyUI is restarted before each `cold` run; a run is never silently moved to another
+  attention backend.
 
 Usage:
-  python3 scripts/run_study_v3.py --dry-run   # writes 48 workflow JSONs to final/ & prints time estimates (no remote schema check)
-  python3 scripts/run_study_v3.py [--max-usd 3.20]
+  python3 scripts/run_study_v3.py --study-dir benchmarks/<study> --dry-run
+  LTX_CONFIRM_LICENSE=1 python3 scripts/run_study_v3.py --study-dir benchmarks/<study> --max-usd 3.00
 """
 import argparse
 import csv
+import http.client
 import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
+import tarfile
+import tempfile
 import time
 import urllib.error
 import urllib.request
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -43,69 +45,52 @@ API_V0 = "https://console.vast.ai/api/v0"
 API_V1 = "https://console.vast.ai/api/v1"
 IMAGE = "vastai/comfy:v0.49.0-cuda-13.2-py312"
 DISK_GB = 160
-NET_EST_GB = 118.0
 OLD_CPU = re.compile(r"E5-|E3-|E7-|X99|Xeon\(R\) CPU|i[3579]-[2-9]\d{3}[^\d]")
-# Jurisdictions excluded by Tencent Hunyuan Community License + CN filter
-SKIP_COUNTRIES = {
-    "CN", "KR", "GB", "UK",
+# Jurisdictions excluded by the Tencent Hunyuan Community License (applied when hunyuan15 runs)
+HUNYUAN_EXCLUDED = {
+    "KR", "GB", "UK",
     "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE",
     "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE",
 }
-EXPECTED_SIZES = {
-    "wan2.2_ti2v_5B_fp16.safetensors": 9999658848,
-    "umt5_xxl_fp8_e4m3fn_scaled.safetensors": 6735906897,
-    "wan2.2_vae.safetensors": 1409400960,
-    "wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors": 14293923632,
-    "wan2.2_t2v_low_noise_14B_fp8_scaled.safetensors": 14293923632,
-    "wan_2.1_vae.safetensors": 253815318,
-    "wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors": 1226977424,
-    "wan2.2_t2v_lightx2v_4steps_lora_v1.1_low_noise.safetensors": 1226977424,
-    "hunyuanvideo1.5_720p_t2v_fp16.safetensors": 16653368128,
-    "qwen_2.5_vl_7b_fp8_scaled.safetensors": 9384670680,
-    "byt5_small_glyphxl_fp16.safetensors": 438643184,
-    "hunyuanvideo15_vae_fp16.safetensors": 2521292758,
-    "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors": 21504034224,
-    "gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors": 15372971786,
-    "ltx-2.5-video-vae-bf16.safetensors": 1472223346,
-    "ltx-2.5-audio-vae-bf16.safetensors": 364866540,
-    "ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors": 995778752,
-}
-
+# Estimates below are Study v3 measurements with SageAttention; stock SDPA took up to 1.8x longer (v2).
+SDPA_EST_FACTOR = 1.8
+RUN_OVERHEAD_SEC = 10.0  # copy-back and checks between runs
+SETUP_HOURS_EST = 0.75  # boot + gate + download + hashing
 MODELS = [
     {
         "key": "ltx25",
         "name": "LTX-2.5 distilled int8",
         "base_wf": "ltx2_5_t2v.json",
-        "est_cold_sec": 85.0,
-        "est_warm_prompt_sec": 48.0,
-        "est_warm_seed_sec": 30.0,
+        "est_cold_sec": 66.0,
+        "est_warm_prompt_sec": 28.0,
+        "est_warm_seed_sec": 24.0,
         "timeout_sec": 900,
     },
     {
         "key": "wan5b",
         "name": "Wan 2.2 TI2V-5B fp16",
         "base_wf": "wan2_2_5B_ti2v.json",
-        "est_cold_sec": 175.0,
-        "est_warm_prompt_sec": 152.0,
-        "est_warm_seed_sec": 146.0,
+        "est_cold_sec": 122.0,
+        "est_warm_prompt_sec": 112.0,
+        "est_warm_seed_sec": 112.0,
         "timeout_sec": 1200,
     },
     {
         "key": "wan14b_lightning",
         "name": "Wan 2.2 T2V-A14B fp8 + Lightning 4-step",
         "base_wf": "wan2_2_14B_t2v_lightning.json",
-        "est_cold_sec": 275.0,
-        "est_warm_prompt_sec": 255.0,
-        "est_warm_seed_sec": 248.0,
+        "est_cold_sec": 164.0,
+        "est_warm_prompt_sec": 153.0,
+        "est_warm_seed_sec": 153.0,
         "timeout_sec": 1500,
     },
     {
         "key": "hunyuan15",
         "name": "HunyuanVideo 1.5 720p fp16",
         "base_wf": "hunyuan_video_1.5_720p_t2v.json",
-        "est_cold_sec": 1340.0,
-        "est_warm_prompt_sec": 1330.0,
-        "est_warm_seed_sec": 1320.0,
+        "est_cold_sec": 775.0,
+        "est_warm_prompt_sec": 763.0,
+        "est_warm_seed_sec": 763.0,
         "timeout_sec": 2400,
     },
 ]
@@ -114,10 +99,13 @@ MODELS = [
 def log(msg):
     ts = datetime.now(timezone.utc).strftime("%H:%M:%SZ")
     line = f"[{ts}] {msg}"
-    print(line, flush=True)
-    STUDY_DIR.mkdir(parents=True, exist_ok=True)
-    with open(STUDY_DIR / "orchestrator.log", "a", encoding="utf-8") as f:
-        f.write(line + "\n")
+    try:
+        print(line, flush=True)
+        STUDY_DIR.mkdir(parents=True, exist_ok=True)
+        with open(STUDY_DIR / "orchestrator.log", "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except OSError:
+        pass  # A full disk or a closed terminal must not interrupt teardown.
 
 
 def load_vast_key():
@@ -154,6 +142,9 @@ def vast_call(token, method, url, body=None, timeout=60):
             return r.status, (json.loads(raw) if raw else None)
     except urllib.error.HTTPError as e:
         return e.code, None
+    except (OSError, ValueError, http.client.HTTPException):
+        # Network down or truncated body: callers retry; raising here would skip teardown.
+        return 0, None
 
 
 def build_workflow(model_key, base_wf_path: Path, prompt_text: str, seed: int, label: str):
@@ -180,7 +171,83 @@ def build_workflow(model_key, base_wf_path: Path, prompt_text: str, seed: int, l
     return d
 
 
+def build_heldout_schedule(prompts_cfg):
+    """One seed per scene (the scene is the statistical unit), then the attention A/B blocks."""
+    by_key = {m["key"]: m for m in MODELS}
+    scenes = []
+    by_cat = {}
+    for sc in prompts_cfg["scenes"]:
+        by_cat.setdefault(sc.get("category"), []).append(sc)
+    while any(by_cat.values()):  # One scene per category in turn, so a cut-off stays balanced.
+        scenes += [group.pop(0) for group in by_cat.values() if group]
+    prefix = prompts_cfg["label_prefix"]
+
+    def item(m, scene, regime, restart, attention, phase, label):
+        est = m["est_cold_sec"] if regime == "cold" else m["est_warm_prompt_sec"]
+        return {
+            "model": m["key"], "model_name": m["name"], "scene": scene["id"], "seed": scene["seed"],
+            "regime": regime, "restart_comfy": restart, "attention": attention, "phase": phase,
+            "est_sec": est * (SDPA_EST_FACTOR if attention == "sdpa" else 1.0),
+            "timeout_sec": m["timeout_sec"], "label": label,
+        }
+
+    plan = []
+    for mk in prompts_cfg["models"]:
+        for i, sc in enumerate(scenes):
+            plan.append(item(by_key[mk], sc, "cold" if i == 0 else "warm_new_prompt", i == 0,
+                             "sage", "main", f"{prefix}_{mk}_{sc['id']}_s{sc['seed']}"))
+    ab = prompts_cfg.get("attention_ab")
+    if ab:
+        by_scene = {sc["id"]: sc for sc in scenes}
+        warmup, timed = (by_scene[x] for x in ab["scenes"])
+        for mk in ab["models"]:
+            for n, att in enumerate(ab["sequence"], 1):
+                for sc, regime in ((warmup, "cold"), (timed, "warm_new_prompt")):
+                    plan.append(item(by_key[mk], sc, regime, regime == "cold", att, "ab",
+                                     f"{prefix}_ab_{mk}_{n}{att}_{regime}"))
+    return plan
+
+
 def build_schedule(prompts_cfg):
+    if all("seed" in sc for sc in prompts_cfg["scenes"]):
+        return build_heldout_schedule(prompts_cfg)
+    plan = build_v3_schedule(prompts_cfg)
+    for x in plan:
+        x.update(attention="sage", phase="main")
+    return plan
+
+
+RESULT_FIELDS = [
+    "label", "model", "model_name", "scene", "seed", "phase", "regime", "attention", "status", "sanity_ok",
+    "sanity_detail", "wall_sec", "history_span_sec", "text_encoder_sec", "sampler_sec", "vae_decode_sec",
+    "cached_nodes_count", "start_vram_gib", "peak_vram_gib", "peak_vram_mib", "peak_power_w", "cost_usd",
+    "clip_filename",
+]
+
+
+BASE_FIELDS = RESULT_FIELDS[:8]
+
+
+def observed_regime(planned, text_encoder_sec, cached_nodes):
+    """Trust the trace over the plan: v3 filed a run with an evicted prompt as same-prompt, and
+    the run after a failed cold start is itself cold."""
+    if not cached_nodes:
+        return "cold"
+    if planned == "warm_same_prompt" and (text_encoder_sec or 0) > 0:
+        return "warm_new_prompt"
+    return planned
+
+
+def required_checkpoints(workflows, manifest):
+    names = sorted({n for wf in workflows for n in re.findall(r'"([^"]+\.safetensors)"', json.dumps(wf))})
+    by_name = {Path(e["relpath"]).name: e for e in manifest}
+    missing = [n for n in names if n not in by_name]
+    if missing:
+        raise SystemExit(f"Checkpoints without a SHA-256 manifest entry: {missing}")
+    return {n: {"size": by_name[n]["size_bytes"], "sha256": by_name[n]["sha256"]} for n in names}
+
+
+def build_v3_schedule(prompts_cfg):
     scenes = [s["id"] for s in prompts_cfg["scenes"]]
     seeds = prompts_cfg["seeds"]
     plan = []
@@ -280,11 +347,12 @@ def ssh_cmd(host, port, ssh_key, remote_script, timeout=120, via_stdin=False, kh
     ]
     if ssh_key:
         cmd += ["-i", ssh_key]
-    if via_stdin:
-        cmd += [f"root@{host}", "bash -s"]
-        return subprocess.run(cmd, input=remote_script, capture_output=True, text=True, timeout=timeout)
-    cmd += [f"root@{host}", remote_script]
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    cmd += [f"root@{host}", "bash -s" if via_stdin else remote_script]
+    try:
+        return subprocess.run(cmd, input=remote_script if via_stdin else None, capture_output=True,
+                              text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(cmd, 124, "", f"ssh timeout after {timeout}s")
 
 
 def scp_to(host, port, ssh_key, local_path: Path, remote_path: str, timeout=120, kh_file: Path | None = None):
@@ -298,29 +366,56 @@ def scp_to(host, port, ssh_key, local_path: Path, remote_path: str, timeout=120,
     if ssh_key:
         cmd += ["-i", ssh_key]
     cmd += [str(local_path), f"root@{host}:{remote_path}"]
-    subprocess.run(cmd, check=True, timeout=timeout)
+    for attempt in range(3):
+        try:
+            subprocess.run(cmd, check=True, timeout=timeout)
+            return
+        except subprocess.SubprocessError:
+            if attempt == 2:
+                raise
+            time.sleep(5)
 
 
-def scp_from(host, port, ssh_key, remote_path: str, local_path: Path, timeout=180, kh_file: Path | None = None):
-    local_path.parent.mkdir(parents=True, exist_ok=True)
-    cmd = [
-        "scp", "-q",
-        "-o", "BatchMode=yes",
-        *_kh_opts(kh_file),
-        "-o", "ConnectTimeout=15",
-        "-P", str(port),
-    ]
+def fetch_run(host, port, ssh_key, label, clips_dir: Path, res_dir: Path, kh_file=None, tries=2):
+    """Copy one finished run in a single connection. Returns (json, clip path) or None.
+    The VRAM CSV is optional: missing telemetry must not cost a paid clip."""
+    remote = (f"cd /opt/workspace-internal/ComfyUI/output/video && "
+              f"tar -cf - {label}_*.mp4 -C /root/bench/results {label}.json "
+              f"$(cd /root/bench/results && ls vram_{label}.csv 2>/dev/null)")
+    cmd = ["ssh", "-o", "BatchMode=yes", *_kh_opts(kh_file), "-o", "ConnectTimeout=15",
+           "-o", "ServerAliveInterval=15", "-p", str(port)]
     if ssh_key:
         cmd += ["-i", ssh_key]
-    cmd += [f"root@{host}:{remote_path}", str(local_path)]
-    subprocess.run(cmd, check=True, timeout=timeout)
+    cmd += [f"root@{host}", remote]
+    for attempt in range(tries):
+        try:
+            with tempfile.TemporaryFile() as buf:
+                subprocess.run(cmd, stdout=buf, stderr=subprocess.DEVNULL, check=True, timeout=120)
+                buf.seek(0)
+                with tarfile.open(fileobj=buf) as tar:
+                    files = {Path(m.name).name: tar.extractfile(m).read() for m in tar if m.isfile()}
+            rj = json.loads(files[f"{label}.json"])
+            if rj.get("status_str") != "success":
+                return None
+            clip = Path(rj["output_files"][0]).name
+            (clips_dir / clip).write_bytes(files[clip])
+            (res_dir / f"{label}.json").write_bytes(files[f"{label}.json"])
+            if f"vram_{label}.csv" in files:
+                (res_dir / f"vram_{label}.csv").write_bytes(files[f"vram_{label}.csv"])
+            else:
+                log(f"{label}: clip copied, VRAM trace missing")
+            return rj, clips_dir / clip
+        except (subprocess.SubprocessError, tarfile.TarError, OSError, ValueError, LookupError) as e:
+            log(f"Copy-back of {label} failed ({type(e).__name__}), attempt {attempt + 1}/{tries}")
+            time.sleep(5)
+    return None
 
 
-def pick_offers(token, max_usd):
+def pick_offers(token, max_usd, net_gb, run_hours, skip_countries):
     q = {
         "verified": {"eq": True}, "rentable": {"eq": True}, "rented": {"eq": False},
         "gpu_name": {"eq": "RTX 5090"}, "num_gpus": {"eq": 1},
-        "gpu_max_power": {"gte": 575},
+        "gpu_max_power": {"gte": MIN_POWER_W}, "pcie_bw": {"gte": MIN_H2D_GBPS},
         "reliability2": {"gte": 0.99}, "cpu_ram": {"gte": 64000},
         "cpu_cores_effective": {"gte": 16}, "disk_bw": {"gte": 1000},
         "inet_down": {"gte": 750}, "disk_space": {"gte": DISK_GB},
@@ -333,73 +428,214 @@ def pick_offers(token, max_usd):
     for o in d.get("offers") or []:
         geo = o.get("geolocation") or ""
         cc = geo.split(",")[-1].strip().upper() if "," in geo else ""
-        if cc in SKIP_COUNTRIES or OLD_CPU.search(o.get("cpu_name") or ""):
+        if cc in skip_countries or OLD_CPU.search(o.get("cpu_name") or ""):
             continue
         drv_major = str(o.get("driver_version") or "").split(".")[0]
         if not drv_major.isdigit() or int(drv_major) < 580:
             continue
         hourly = o["dph_total"] + DISK_GB * o["storage_cost"] / 730.0
-        net = NET_EST_GB * (o.get("inet_down_cost") or 0.0)
-        est_session = hourly * 1.9 + net
-        if est_session <= max_usd - 0.12 and hourly <= 1.05:
+        net = net_gb * (o.get("inet_down_cost") or 0.0) + EGRESS_GB * (o.get("inet_up_cost") or 0.0)
+        est_session = hourly * (run_hours + SETUP_HOURS_EST) + net
+        if est_session <= max_usd - RESERVE_USD and hourly <= 1.05:
             ranked.append((est_session, hourly, net, o))
     ranked.sort(key=lambda x: x[0])
     return ranked
 
 
-def destroy_instance_confirmed(token, iid, receipt_path: Path = None):
+def instance_gone(token, iid):
+    code, d = vast_call(token, "GET", f"{API_V0}/instances/{iid}/")
+    return code == 200 and isinstance(d, dict) and "instances" in d and d["instances"] is None
+
+
+def update_receipt(path, **fields):
+    """Best effort: bookkeeping must never stop a teardown."""
+    try:
+        if path and path.exists():
+            rec = {**json.loads(path.read_text(encoding="utf-8")), **fields}
+            path.write_text(json.dumps(rec, indent=1) + "\n", encoding="utf-8")
+    except (OSError, ValueError) as e:
+        log(f"Receipt not updated ({type(e).__name__}): {fields}")
+
+
+def destroy_instance_confirmed(token, iid, receipt_path: Path = None, attempts=36):
+    """Send DELETE until Vast reports the instance gone. A single DELETE can be lost."""
     log(f"Destroying Vast instance {iid}...")
-    st, _ = vast_call(token, "DELETE", f"{API_V0}/instances/{iid}/")
-    log(f"DELETE /instances/{iid}/ -> HTTP {st}")
-    for attempt in range(18):
+    for attempt in range(1, attempts + 1):
+        st, _ = vast_call(token, "DELETE", f"{API_V0}/instances/{iid}/")
         time.sleep(5)
-        c2, d2 = vast_call(token, "GET", f"{API_V0}/instances/{iid}/")
-        if c2 == 200 and isinstance(d2, dict) and d2.get("instances") is None:
-            log(f"Confirmed destroyed: instance {iid} is gone (instances: null)")
-            if receipt_path and receipt_path.exists():
-                rec = json.loads(receipt_path.read_text(encoding="utf-8"))
-                rec["destroyed_utc"] = datetime.now(timezone.utc).isoformat()
-                receipt_path.write_text(json.dumps(rec, indent=1) + "\n", encoding="utf-8")
+        if instance_gone(token, iid):
+            log(f"Confirmed destroyed: instance {iid} is gone (instances: null, DELETE attempt {attempt})")
+            update_receipt(receipt_path, destroyed_utc=datetime.now(timezone.utc).isoformat())
             return True
-    log(f"WARNING: instance {iid} termination not yet confirmed after 90s!")
+        log(f"DELETE /instances/{iid}/ -> HTTP {st}; not confirmed yet ({attempt}/{attempts})")
     return False
 
 
-def spawn_local_watchdog(iid: int, max_seconds: int, key_file_hint: str = ""):
-    """Independent local watchdog on macOS that destroys `iid` at budget deadline even on SIGKILL."""
-    code = f"""import os, pathlib, time, urllib.request
-time.sleep({max(60, int(max_seconds))})
-tok = os.environ.get("VAST_API_KEY", "").strip()
-if not tok and {key_file_hint!r}:
-    p = pathlib.Path({key_file_hint!r})
-    if p.exists():
-        txt = p.read_text(encoding="utf-8", errors="replace").strip()
-        if "=" not in txt and "\\n" not in txt:
-            tok = txt
+def release_instance(token, iid, receipt_path, watchdog_proc):
+    """Destroy, and disarm the watchdog only once the instance is confirmed gone."""
+    if destroy_instance_confirmed(token, iid, receipt_path):
+        if watchdog_proc:
+            watchdog_proc.kill()
+        return True
+    log(f"CRITICAL: instance {iid} NOT confirmed destroyed. Watchdog left armed. "
+        f"Destroy it by hand: python3 scripts/vast_api.py destroy {iid}")
+    return False
+
+
+def labelled_instances(token, label):
+    """IDs carrying the session label, or None when Vast did not give a usable list."""
+    code, d = vast_call(token, "GET", f"{API_V1}/instances/")
+    if code != 200 or not isinstance(d, dict) or not isinstance(d.get("instances"), list):
+        return None
+    return [i["id"] for i in d["instances"] if i.get("label") == label]
+
+
+def sweep_label(token, label, empty_checks=1, attempts=36):
+    """Destroy whatever carries the label. Returns (clear, seen): `clear` after `empty_checks`
+    consecutive empty listings, `seen` if any contract ever showed up under the label."""
+    empty, seen = 0, set()
+    for _ in range(attempts):
+        left = labelled_instances(token, label)
+        seen.update(left or [])
+        if left == [] and all(instance_gone(token, i) for i in seen):
+            empty += 1
+            if empty >= empty_checks:
+                return True, bool(seen)
         else:
-            for ln in txt.splitlines():
-                if "VAST" in ln.upper() and "=" in ln and not ln.strip().startswith("#"):
-                    tok = ln.split("=", 1)[1].strip().strip("'\\"")
-                    break
-if not tok:
-    p2 = pathlib.Path.home()/".config"/"vastai"/"vast_api_key"
-    if p2.exists():
-        tok = p2.read_text().strip()
-if tok:
-    req = urllib.request.Request("https://console.vast.ai/api/v0/instances/{iid}/", method="DELETE",
-                                 headers={{"Authorization": "Bearer " + tok}})
+            empty = 0
+            for iid in sorted(seen):
+                log(f"Sweep: instance {iid} under {label} is not confirmed gone")
+                destroy_instance_confirmed(token, iid, attempts=6)
+        time.sleep(10)
+    return False, bool(seen)
+
+
+WATCHDOG_PY = r"""
+import json, os, sys, time, urllib.request
+api0, api1, label, seconds, retry, log_path = sys.argv[1:7]
+deadline = time.time() + float(seconds)
+def note(msg):
     try:
-        urllib.request.urlopen(req, timeout=45).read()
-    except Exception:
+        with open(log_path, "a") as f:
+            f.write(time.strftime("[%H:%M:%SZ] watchdog: ", time.gmtime()) + msg + "\n")
+    except OSError:
         pass
+def call(method, url):
+    req = urllib.request.Request(url, method=method, headers={"Authorization": "Bearer " + os.environ["VAST_API_KEY"]})
+    return json.loads(urllib.request.urlopen(req, timeout=45).read() or b"null")
+# Wall clock in short naps: one long sleep does not advance while the laptop is suspended.
+while time.time() < deadline:
+    time.sleep(min(30.0, max(0.05, deadline - time.time())))
+note("deadline reached for " + label)
+give_up, seen = time.time() + 86400, set()
+while time.time() < give_up:
+    try:
+        ids = [i["id"] for i in call("GET", api1 + "/instances/")["instances"] if i.get("label") == label]
+        seen.update(ids)
+        # A list may omit a live contract, so each ID ever seen must be confirmed gone by itself.
+        left = False
+        for iid in sorted(seen):
+            try:
+                gone = call("GET", api0 + "/instances/%s/" % iid).get("instances", 0) is None
+            except Exception:
+                gone = False
+            if not gone:
+                left = True
+                note("DELETE %s" % iid)
+                call("DELETE", api0 + "/instances/%s/" % iid)
+        if seen and not left and not ids:
+            note("nothing left"); sys.exit(0)
+    except Exception as e:
+        note("retrying after " + type(e).__name__)
+    time.sleep(float(retry))
+note("stopped after 24 h; " + ("STILL LISTED" if seen else "no contract ever appeared"))
+sys.exit(1 if seen else 0)
 """
-    return subprocess.Popen(
-        [sys.executable, "-c", code],
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+
+
+def spawn_local_watchdog(token, label, max_seconds, api0=API_V0, api1=API_V1, retry_sec=60.0):
+    """Detached process that destroys everything carrying `label` at the budget deadline, even if
+    this process is SIGKILLed or never learned the contract ID."""
+    dog = subprocess.Popen(
+        [sys.executable, "-c", WATCHDOG_PY, api0, api1, label, str(max_seconds), str(retry_sec),
+         str(STUDY_DIR / "orchestrator_daemon.log")],
+        env={**os.environ, "VAST_API_KEY": token},
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         start_new_session=True,
     )
+    if shutil.which("caffeinate"):
+        # Keeps the Mac awake while the watchdog lives (not with the lid closed on battery).
+        subprocess.Popen(["caffeinate", "-is", "-w", str(dog.pid)])
+    return dog
+
+
+# Runs inside the container with the per-instance key, so it still fires if this Mac is offline.
+# Vast documents self-destroy but not the key's permissions, so a completed session tests it.
+DEADMAN_SH = r"""
+set -u
+mkdir -p /root/bench
+cat > /root/bench/deadman.py <<'PY'
+import os, sys, time, urllib.request
+env = dict(os.environ)
+try:
+    for kv in open("/proc/1/environ", "rb").read().split(b"\0"):
+        k, _, v = kv.decode("utf-8", "replace").partition("=")
+        env.setdefault(k, v)
+except OSError:
+    pass
+key = env.get("CONTAINER_API_KEY")
+if not key:
+    print("DEADMAN_NO_KEY", flush=True); sys.exit(3)
+print("DEADMAN_ARMED", flush=True)
+end = time.time() + float(sys.argv[2])
+while time.time() < end:
+    time.sleep(min(30.0, max(0.05, end - time.time())))
+while True:
+    try:
+        urllib.request.urlopen(urllib.request.Request(
+            "https://console.vast.ai/api/v0/instances/%s/" % sys.argv[1], method="DELETE",
+            headers={"Authorization": "Bearer " + key}), timeout=45).read()
+    except Exception as e:
+        print("DEADMAN_ERR", type(e).__name__, getattr(e, "code", ""), flush=True)
+    time.sleep(60)
+PY
+(nohup python3 /root/bench/deadman.py __IID__ __SECONDS__ < /dev/null > /root/bench/deadman___TAG__.log 2>&1 &)
+sleep 2
+cat /root/bench/deadman___TAG__.log
+"""
+
+
+def deadman_script(iid, seconds, tag):
+    return (DEADMAN_SH.replace("__IID__", str(iid)).replace("__SECONDS__", str(int(seconds)))
+            .replace("__TAG__", tag))
+
+
+# Held back from scheduling for copy-back, teardown and the final billing tick (US$ 0.03 in v3).
+RESERVE_USD = 0.15
+# No generation may run into the last stretch before the watchdog: ssh slack 90 s + copy-back 250 s
+# + last-chance copy 125 s + logs 60 s; the self-test (50 s) and the teardown share the rest.
+RECOVERY_SEC = 600
+EGRESS_GB = 1.0  # 43 v3 clips were 0.1 GB
+# 89 GB in the 2700 s download window needs 33 MB/s; the rest is margin for sync and hashing.
+MIN_POWER_W, MIN_VRAM_MIB, MIN_H2D_GBPS, MIN_HF_MB_S = 575.0, 32600.0, 20.0, 45.0
+
+
+def preflight_rejection(pf):
+    """Reason to reject the host, or None. v3 measured PCIe but let a 14.46 GB/s host through."""
+    if (pf.get("power_limit_w") or 0) < MIN_POWER_W:
+        return f"power-capped: {pf.get('power_limit_w')} W < {MIN_POWER_W:.0f} W"
+    if (pf.get("memory_total_mib") or 0) < MIN_VRAM_MIB:
+        return f"VRAM {pf.get('memory_total_mib')} MiB < {MIN_VRAM_MIB:.0f} MiB"
+    if (pf.get("h2d_pinned_gbps") or 0) < MIN_H2D_GBPS:
+        return f"slow PCIe: {pf.get('h2d_pinned_gbps')} GB/s < {MIN_H2D_GBPS:.0f} GB/s"
+    if not pf.get("sage_kernel_ok"):
+        return f"SageAttention check failed: {pf.get('sage_error')}"
+    for flag in ("comfy_has_sdpa_flag", "sources_ok"):
+        if pf.get(flag, True) is not True:
+            return f"{flag} is {pf[flag]}"
+    if (pf.get("hf_probe_mb_s") or 0) < MIN_HF_MB_S:
+        return f"slow Hugging Face: {pf.get('hf_probe_mb_s')} MB/s < {MIN_HF_MB_S:.0f} MB/s"
+    return None
 
 
 PREFLIGHT_REMOTE_PY = r"""
@@ -455,21 +691,39 @@ help_txt = subprocess.check_output(["/venv/main/bin/python", "/opt/workspace-int
 out["comfy_has_sage_flag"] = "--use-sage-attention" in help_txt
 out["sage_kernel_ok"] = sage_ok and out["comfy_has_sage_flag"]
 out["sage_error"] = sage_err
+out["comfy_has_sdpa_flag"] = "--use-pytorch-cross-attention" in help_txt
 
-# 32 MiB Hugging Face CDN range throughput check
+# Aggregate throughput of parallel 64 MiB ranges from the real sources, as dl.sh downloads them
 import urllib.request
-hf_url = "https://huggingface.co/Comfy-Org/Wan-2.2/resolve/main/split_files/vae/wan_2.1_vae.safetensors"
-req = urllib.request.Request(hf_url, headers={"Range": "bytes=0-33554431"})
+from concurrent.futures import ThreadPoolExecutor
+WAN = "https://huggingface.co/Comfy-Org/Wan-2.2/resolve/main/split_files/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors"
+LTX = "https://huggingface.co/comfyicu/LTX-2.5/resolve/main/diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+def pull(job):
+    n, url = job
+    try:
+        req = urllib.request.Request(url, headers={"Range": "bytes=%d-%d" % (n << 26, ((n + 1) << 26) - 1)})
+        with urllib.request.urlopen(req, timeout=20) as r:  # A server that ignores Range answers 200.
+            return len(r.read(1 << 26)) if r.status == 206 else 0
+    except Exception:
+        return 0
+jobs = list(enumerate([WAN, WAN] + ([LTX, LTX] if __NEED_LTX__ else [WAN, WAN])))
 t_hf0 = time.perf_counter()
-with urllib.request.urlopen(req, timeout=20) as resp:
-    nbytes = len(resp.read())
-dt_hf = max(0.001, time.perf_counter() - t_hf0)
-out["hf_probe_mb_s"] = round((nbytes / 1e6) / dt_hf, 2)
+with ThreadPoolExecutor(4) as ex:
+    got = list(ex.map(pull, jobs))
+out["hf_probe_mb_s"] = round(sum(got) / 1e6 / max(0.001, time.perf_counter() - t_hf0), 2)
+out["sources_ok"] = all(n == 1 << 26 for n in got)
 print("PREFLIGHT_JSON:" + json.dumps(out))
 """
 
 
 def verify_clip_sanity(clip_path: Path):
+    try:
+        return _verify_clip_sanity(clip_path)
+    except (subprocess.SubprocessError, OSError, ValueError) as e:
+        return False, f"undecodable: {type(e).__name__}"
+
+
+def _verify_clip_sanity(clip_path: Path):
     """Ensure clip has 121 frames at 24 fps and non-black/non-flat frame content."""
     out = subprocess.check_output(
         ["ffprobe", "-v", "error", "-select_streams", "v:0",
@@ -496,6 +750,18 @@ def verify_clip_sanity(clip_path: Path):
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Write the workflow JSONs to final/ and print schedule estimates locally (no Vast API call or ComfyUI schema check)",
+    )
+    ap.add_argument("--max-usd", type=float, default=3.00)
+    ap.add_argument("--study-dir", type=Path, required=True, help="directory holding prompts.json")
+    args = ap.parse_args()
+    global STUDY_DIR
+    STUDY_DIR = args.study_dir.resolve()
+
     def _on_term(signum, _frame):
         log(f"Received signal {signum}; triggering clean teardown via finally block...")
         raise SystemExit(128 + signum)
@@ -503,14 +769,8 @@ def main():
     signal.signal(signal.SIGTERM, _on_term)
     signal.signal(signal.SIGHUP, _on_term)
 
-    ap = argparse.ArgumentParser()
-    ap.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Write all 48 workflow JSONs to final/ and print schedule estimates locally (no Vast API call or ComfyUI schema check)",
-    )
-    ap.add_argument("--max-usd", type=float, default=3.20)
-    args = ap.parse_args()
+    if not args.dry_run and (STUDY_DIR / "results.csv").exists():
+        raise SystemExit(f"{STUDY_DIR} already holds results.csv; use a new study directory")
 
     prompts_cfg = json.loads((STUDY_DIR / "prompts.json").read_text(encoding="utf-8"))
     scene_map = {s["id"]: s["prompt"] for s in prompts_cfg["scenes"]}
@@ -518,22 +778,34 @@ def main():
 
     final_dir = STUDY_DIR / "final"
     final_dir.mkdir(parents=True, exist_ok=True)
+    workflows = []
     for item in schedule:
         base_wf = BASE_WF_DIR / next(m["base_wf"] for m in MODELS if m["key"] == item["model"])
         wf = build_workflow(item["model"], base_wf, scene_map[item["scene"]], item["seed"], item["label"])
+        workflows.append(wf)
         (final_dir / f"{item['label']}.json").write_text(json.dumps(wf, indent=1) + "\n", encoding="utf-8")
 
+    models = list(dict.fromkeys(x["model"] for x in schedule))
+    manifest_path = STUDY_DIR / "checkpoints_sha256.json"
+    if not manifest_path.exists():
+        manifest_path = REPO / "benchmarks" / "study-v3-2026-12-21" / "checkpoints_sha256.json"
+    expected = required_checkpoints(workflows, json.loads(manifest_path.read_text(encoding="utf-8")))
+    net_gb = sum(v["size"] for v in expected.values()) / 1e9
+    run_hours = sum(x["est_sec"] + RUN_OVERHEAD_SEC for x in schedule) / 3600.0
     if args.dry_run:
-        fast_sec = sum(x["est_sec"] for x in schedule if x["model"] != "hunyuan15")
-        hy4_sec = sum(x["est_sec"] for x in schedule if x["model"] == "hunyuan15")[:4] if False else sum(
-            x["est_sec"] for x in [s for s in schedule if s["model"] == "hunyuan15"][:4]
-        )
         print(f"Dry-run OK: generated {len(schedule)} API workflow JSONs in {final_dir}")
-        print(f"  Fast 3 models (36 clips): est {fast_sec/60:.1f} min")
-        print(f"  Hunyuan first 4 clips (SDPA): est {hy4_sec/60:.1f} min | total est {(fast_sec+hy4_sec)/60:.1f} min")
+        for key in dict.fromkeys((x["phase"], x["model"]) for x in schedule):
+            xs = [x for x in schedule if (x["phase"], x["model"]) == key]
+            print(f"  {key[0]:4s} {key[1]:18s} {len(xs):3d} runs, est {sum(x['est_sec'] for x in xs)/60:6.1f} min")
+        print(f"  total est {run_hours*60:.1f} min incl. copy-back + {SETUP_HOURS_EST*60:.0f} min setup | "
+              f"{len(expected)} checkpoints, {net_gb:.2f} GB | "
+              f"at $0.70/h: ${0.70*(run_hours+SETUP_HOURS_EST):.2f} + traffic")
         return
+    if "ltx25" in models and os.environ.get("LTX_CONFIRM_LICENSE") != "1":
+        raise SystemExit("Review the LTX-2.x Community License at https://huggingface.co/Lightricks/LTX-2.5, "
+                         "then export LTX_CONFIRM_LICENSE=1")
 
-    hard_stop_usd = round(args.max_usd - 0.08, 4)
+    hard_stop_usd = round(args.max_usd - RESERVE_USD, 4)
     watchdog_cap_usd = round(args.max_usd - 0.04, 4)
     token = load_vast_key()
 
@@ -542,23 +814,25 @@ def main():
         raise SystemExit(f"Vast /users/current/ failed: HTTP {st_me}")
     credit_start = float(me.get("credit") or 0.0)
     log(f"Vast account check OK: starting credit=${credit_start:.4f}, budget cap=${args.max_usd:.2f}")
-    if credit_start < 2.00:
-        raise SystemExit(f"Insufficient Vast credit (${credit_start:.4f}) for v3 study")
-
+    if credit_start < args.max_usd:
+        raise SystemExit(f"Vast credit ${credit_start:.4f} is below --max-usd {args.max_usd:.2f}")
     st_i, inst_d = vast_call(token, "GET", f"{API_V1}/instances/")
-    existing = (inst_d or {}).get("instances") or [] if isinstance(inst_d, dict) else []
+    if st_i != 200 or not isinstance(inst_d, dict):
+        raise SystemExit(f"Cannot list active Vast instances: HTTP {st_i}")
+    existing = inst_d.get("instances") or []
     if existing:
         raise SystemExit(f"Aborting: {len(existing)} Vast instance(s) already active: {[i.get('id') for i in existing]}")
 
     ssh_key = find_matching_ssh_key(str(me.get("ssh_key") or ""))
     log(f"Matched local SSH key: {Path(ssh_key).name if ssh_key else 'ssh-agent/default'}")
 
-    candidates = pick_offers(token, args.max_usd)
+    candidates = pick_offers(
+        token, args.max_usd, net_gb, run_hours, {"CN"} | (HUNYUAN_EXCLUDED if "hunyuan15" in models else set()))
     if not candidates:
         raise SystemExit("No strict verified RTX 5090 offers currently fit budget")
     log(f"Found {len(candidates)} strict verified RTX 5090 offers fitting budget")
 
-    # Rent & pass 30-second hardware pre-flight gate (up to 3 offer attempts if a host has CDI/400W cap)
+    # Rent & pass 30-second hardware pre-flight gate (up to 8 offers; the budget is shared)
     iid = None
     hourly_rate = 0.0
     net_cost_est = 0.0
@@ -569,31 +843,59 @@ def main():
     preflight_data = None
     rent_t0 = None
     kh_file = None
+    deadman_armed = False
+    spent_prior = 0.0  # hosts already rejected in this session
+    rent_requested = lost_response = released = False
+    vast_label = f"{prompts_cfg['study_id']}-{uuid.uuid4().hex[:16]}"
+    stopped_early = None
+
+    def drop_host(spent):
+        """Release a rejected host and return the session spend so far."""
+        if not release_instance(token, iid, receipt_path, watchdog_proc):
+            raise SystemExit(f"Instance {iid} not released; refusing to rent another")
+        spent += (time.monotonic() - rent_t0) / 3600 * hourly_rate + 0.01
+        code, acct = vast_call(token, "GET", f"{API_V0}/users/current/")
+        if code == 200 and isinstance(acct, dict) and acct.get("credit") is not None:
+            spent = max(spent, credit_start - float(acct["credit"]))  # traffic included; may lag
+        return spent
 
     try:
-        for attempt_idx, (est2h, hourly, net_est, offer) in enumerate(candidates[:4], 1):
+        for attempt_idx, (est2h, hourly, net_est, offer) in enumerate(candidates[:8], 1):
             oid = offer["id"]
-            log(f"Attempt {attempt_idx}: renting offer {oid} ({offer.get('geolocation')}, ${hourly:.4f}/h, net116=${net_est:.3f})...")
+            need = (run_hours + SETUP_HOURS_EST) * hourly + net_est
+            if spent_prior + need > hard_stop_usd:
+                log(f"Skipping offer {oid}: ${spent_prior:.3f} already spent + ${need:.3f} exceeds ${hard_stop_usd:.2f}")
+                continue
+            ssh_host = ssh_port = None
+            deadman_armed = False
+            max_wall_sec = int((watchdog_cap_usd - spent_prior - net_est) / hourly * 3600)
+            watchdog_proc = spawn_local_watchdog(token, vast_label, max_wall_sec)
+            rent_t0 = time.monotonic()
+            hourly_rate, net_cost_est = hourly, net_est
+            rent_requested = True
+            log(f"Attempt {attempt_idx}: renting offer {oid} ({offer.get('geolocation')}, ${hourly:.4f}/h, net=${net_est:.3f})...")
             c_st, c_d = vast_call(token, "PUT", f"{API_V0}/asks/{oid}/", {
                 "image": IMAGE,
                 "disk": DISK_GB,
                 "runtype": "ssh_direct",
-                "label": "study-v3-5090",
+                "label": vast_label,
                 "env": {"NVIDIA_DRIVER_CAPABILITIES": "all"},
             })
             if c_st != 200 or not isinstance(c_d, dict) or not c_d.get("new_contract"):
-                log(f"Offer {oid} rent HTTP {c_st}; trying next offer")
+                log(f"Offer {oid} rent HTTP {c_st}")
+                if not 400 <= c_st < 500:
+                    lost_response = True
+                    raise SystemExit("Rent request has no clear answer; a contract may exist. Stopping for the sweep")
+                watchdog_proc.kill()
+                watchdog_proc = None
                 continue
 
             iid = int(c_d["new_contract"])
             kh_file = Path(f"/tmp/vast_known_hosts_{iid}")
             if kh_file.exists():
                 kh_file.unlink()
-            rent_t0 = time.monotonic()
-            hourly_rate = hourly
-            net_cost_est = net_est
             RECEIPTS_DIR.mkdir(parents=True, exist_ok=True)
-            receipt_path = RECEIPTS_DIR / f"state_study_v3_{iid}.json"
+            receipt_path = RECEIPTS_DIR / f"state_{prompts_cfg['study_id']}_{iid}.json"
             receipt_path.write_text(json.dumps({
                 "instance_id": iid,
                 "offer_id": str(oid),
@@ -606,9 +908,7 @@ def main():
                 "created_utc": datetime.now(timezone.utc).isoformat(),
             }, indent=1) + "\n", encoding="utf-8")
 
-            max_wall_sec = int(((watchdog_cap_usd - net_cost_est) / hourly_rate) * 3600)
-            watchdog_proc = spawn_local_watchdog(iid, max_wall_sec)
-            log(f"Rented instance {iid}; local watchdog armed for {max_wall_sec}s (${watchdog_cap_usd:.2f} ceiling)")
+            log(f"Rented instance {iid}; watchdog fires in {max_wall_sec}s (${watchdog_cap_usd:.2f} ceiling)")
 
             # Wait up to 240s for running + SSH ready
             boot_ok = False
@@ -627,60 +927,48 @@ def main():
                     ssh_port = inst["ssh_port"]
                     p = ssh_cmd(ssh_host, ssh_port, ssh_key, "echo SSH_READY", timeout=20, kh_file=kh_file)
                     if p.returncode == 0 and "SSH_READY" in p.stdout:
-                        boot_ok = True
-                        break
+                        boot_ok = iid in (labelled_instances(token, vast_label) or [])
+                        if boot_ok:
+                            break
+                        log(f"Instance {iid} is up but not listed under {vast_label}: watchdog would be blind")
 
             if not boot_ok:
                 log(f"Instance {iid} failed SSH readiness; destroying and trying next offer")
-                if watchdog_proc:
-                    watchdog_proc.kill()
-                    watchdog_proc = None
-                destroy_instance_confirmed(token, iid, receipt_path)
-                iid = None
+                spent_prior = drop_host(spent_prior)
+                iid = watchdog_proc = preflight_data = None
                 continue
 
             # Run 30-second Pre-flight Hardware & Attention Gate
             pf = ssh_cmd(
                 ssh_host, ssh_port, ssh_key,
-                f"/venv/main/bin/python - <<'PYEOF'\n{PREFLIGHT_REMOTE_PY}\nPYEOF",
+                f"/venv/main/bin/python - <<'PYEOF'\n{PREFLIGHT_REMOTE_PY.replace("__NEED_LTX__", str("ltx25" in models))}\nPYEOF",
                 timeout=90,
                 kh_file=kh_file,
             )
             m = re.search(r"PREFLIGHT_JSON:(\{.*\})", pf.stdout)
             if pf.returncode != 0 or not m:
                 log(f"Pre-flight failed on {iid}: rc={pf.returncode} err={pf.stderr[:200]}")
-                if watchdog_proc:
-                    watchdog_proc.kill()
-                    watchdog_proc = None
-                destroy_instance_confirmed(token, iid, receipt_path)
-                iid = None
+                spent_prior = drop_host(spent_prior)
+                iid = watchdog_proc = preflight_data = None
                 continue
 
             preflight_data = json.loads(m.group(1))
             log(f"Pre-flight {iid}: {preflight_data}")
-            if preflight_data.get("power_limit_w", 0) < 575.0:
-                log(f"REJECTING power-capped host {iid} ({preflight_data.get('power_limit_w')} W < 575 W)")
-                if watchdog_proc:
-                    watchdog_proc.kill()
-                    watchdog_proc = None
-                destroy_instance_confirmed(token, iid, receipt_path)
-                iid = None
-                preflight_data = None
-                continue
-            if preflight_data.get("hf_probe_mb_s", 0) < 25.0:
-                log(f"REJECTING slow-HF host {iid} ({preflight_data.get('hf_probe_mb_s')} MB/s < 25 MB/s)")
-                if watchdog_proc:
-                    watchdog_proc.kill()
-                    watchdog_proc = None
-                destroy_instance_confirmed(token, iid, receipt_path)
-                iid = None
-                preflight_data = None
+            why = preflight_rejection(preflight_data)
+            if why:
+                log(f"REJECTING host {iid}: {why}")
+                spent_prior = drop_host(spent_prior)
+                iid = watchdog_proc = preflight_data = None
                 continue
 
-            # Passed hardware pre-flight; now verify ComfyUI clean restart BEFORE downloading 118 GB!
+            dm = ssh_cmd(ssh_host, ssh_port, ssh_key,
+                         deadman_script(iid, max_wall_sec - (time.monotonic() - rent_t0), "deadline"),
+                         timeout=40, via_stdin=True, kh_file=kh_file)
+            deadman_armed = "DEADMAN_ARMED" in dm.stdout
+            log(f"In-container deadline process: {'armed' if deadman_armed else 'NOT armed: ' + dm.stdout[-120:]}")
+
+            # Passed hardware pre-flight; now verify ComfyUI clean restart BEFORE the large downloads
             mkdir_p = ssh_cmd(ssh_host, ssh_port, ssh_key, "mkdir -p /root/bench/workflows /root/bench/results", timeout=30, kh_file=kh_file)
-            use_sage_pf = bool(preflight_data.get("sage_kernel_ok"))
-            flag_pf = "--use-sage-attention" if use_sage_pf else ""
             smoke_comfy = f"""
 /venv/main/bin/python - <<'PY'
 import os, signal
@@ -697,7 +985,7 @@ for p in os.listdir("/proc"):
 PY
 sleep 2
 cd /opt/workspace-internal/ComfyUI
-(nohup /venv/main/bin/python main.py --listen 127.0.0.1 --port 18188 --disable-auto-launch {flag_pf} < /dev/null > /root/bench/comfy_preflight.log 2>&1 &)
+(nohup /venv/main/bin/python main.py --listen 127.0.0.1 --port 18188 --disable-auto-launch --use-sage-attention < /dev/null > /root/bench/comfy_preflight.log 2>&1 &)
 for i in $(seq 1 60); do
   if curl -sf --noproxy '*' http://127.0.0.1:18188/queue >/dev/null 2>&1; then
     echo "PREFLIGHT_COMFY_UP"
@@ -711,14 +999,10 @@ exit 1
             psmoke = ssh_cmd(ssh_host, ssh_port, ssh_key, smoke_comfy, timeout=140, via_stdin=True, kh_file=kh_file)
             if psmoke.returncode != 0 or "PREFLIGHT_COMFY_UP" not in psmoke.stdout:
                 log(f"Pre-flight ComfyUI start failed on {iid}: {psmoke.stdout[-250:]} {psmoke.stderr[-250:]}")
-                if watchdog_proc:
-                    watchdog_proc.kill()
-                    watchdog_proc = None
-                destroy_instance_confirmed(token, iid, receipt_path)
-                iid = None
-                preflight_data = None
+                spent_prior = drop_host(spent_prior)
+                iid = watchdog_proc = preflight_data = None
                 continue
-            log(f"Pre-flight ComfyUI smoke test PASSED on {iid} (sage={use_sage_pf})")
+            log(f"Pre-flight ComfyUI smoke test PASSED on {iid}")
 
             (STUDY_DIR / "host_preflight.json").write_text(
                 json.dumps({"instance_id": iid, "offer_id": oid, **preflight_data}, indent=1) + "\n",
@@ -727,33 +1011,29 @@ exit 1
             break
 
         if not iid or not preflight_data:
-            raise SystemExit("Could not find an operational >=575W RTX 5090 host within 4 attempts")
+            raise SystemExit("Could not find an operational >=575W RTX 5090 host within 8 offers")
 
-        # Upload runner, downloader, and all 48 workflow JSONs
+        # Upload runner, downloader, and the workflow JSONs
         ssh_cmd(ssh_host, ssh_port, ssh_key, "mkdir -p /root/bench/workflows /root/bench/results", timeout=30, kh_file=kh_file)
         scp_to(ssh_host, ssh_port, ssh_key, REPO / "scripts" / "remote" / "dl.sh", "/root/bench/dl.sh", kh_file=kh_file)
         scp_to(ssh_host, ssh_port, ssh_key, REPO / "scripts" / "remote" / "run_one_v3.py", "/root/bench/run_one_v3.py", kh_file=kh_file)
-        # Also upload 4-step Lightning LoRAs in dl.sh
-        for wf_file in sorted(final_dir.glob("*.json")):
-            scp_to(ssh_host, ssh_port, ssh_key, wf_file, f"/root/bench/workflows/{wf_file.name}", kh_file=kh_file)
+        with tempfile.TemporaryDirectory() as td:
+            bundle = Path(td) / "workflows.tar"
+            with tarfile.open(bundle, "w") as tar:
+                for x in schedule:
+                    tar.add(final_dir / f"{x['label']}.json", arcname=f"{x['label']}.json")
+            scp_to(ssh_host, ssh_port, ssh_key, bundle, "/root/bench/workflows.tar", kh_file=kh_file)
+        up = ssh_cmd(ssh_host, ssh_port, ssh_key, "tar -xf /root/bench/workflows.tar -C /root/bench/workflows && ls /root/bench/workflows | wc -l", timeout=60, kh_file=kh_file)
+        if up.stdout.strip() != str(len(schedule)):
+            raise RuntimeError(f"Workflow upload incomplete: {up.stdout.strip()} of {len(schedule)} {up.stderr[-200:]}")
 
         log("Starting 100% checkpoint + LoRA downloads before any benchmark run...")
-        manifest_entries = json.loads((STUDY_DIR / "checkpoints_sha256.json").read_text(encoding="utf-8"))
-        expected_manifest_json = json.dumps({
-            Path(e["relpath"]).name: {"size": e["size_bytes"], "sha256": e["sha256"]}
-            for e in manifest_entries
-        })
+        expected_manifest_json = json.dumps(expected)
         dl_script = f"""
 set -e
-export LTX_CONFIRM_LICENSE=1
-bash /root/bench/dl.sh
-W=https://huggingface.co/Comfy-Org/Wan-2.2/resolve/main/split_files
-M=/opt/workspace-internal/ComfyUI/models
-for lora in wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors wan2.2_t2v_lightx2v_4steps_lora_v1.1_low_noise.safetensors; do
-  if [ ! -s "$M/loras/$lora" ]; then
-    wget -q -c --tries=20 -O "$M/loras/$lora.part" "$W/loras/$lora" && mv "$M/loras/$lora.part" "$M/loras/$lora"
-  fi
-done
+export LTX_CONFIRM_LICENSE={os.environ.get("LTX_CONFIRM_LICENSE", "0")}
+export DL_MODELS="{' '.join(models)}"
+bash /root/bench/dl.sh || {{ tail -n 3 /root/bench/dl_*.log; exit 5; }}
 sync
 /venv/main/bin/python - <<'PY'
 import glob, hashlib, json, os, sys
@@ -786,18 +1066,13 @@ print("SHA256_VERIFIED_FILES:", len(expected), "TOTAL_GB:", round(sum(v["size"] 
 PY
 """
         t_dl0 = time.monotonic()
-        p_dl = ssh_cmd(ssh_host, ssh_port, ssh_key, dl_script, timeout=2100, via_stdin=True, kh_file=kh_file)
+        p_dl = ssh_cmd(ssh_host, ssh_port, ssh_key, dl_script, timeout=2700, via_stdin=True, kh_file=kh_file)
         if p_dl.returncode != 0:
             raise RuntimeError(f"Model download/SHA-256 verification failed: {p_dl.stdout[-400:]} {p_dl.stderr[-400:]}")
         log(f"All checkpoints downloaded & SHA-256 verified against manifest in {time.monotonic()-t_dl0:.1f}s: {p_dl.stdout.strip().splitlines()[-1]}")
 
-        use_sage = bool(preflight_data.get("sage_kernel_ok"))
-        # If SageAttention works, Hunyuan estimate drops ~45% so budget planner can schedule more Hunyuan seeds
-        hy_speed_factor = 0.55 if use_sage else 1.0
-        log(f"Attention mode for matrix: {'--use-sage-attention' if use_sage else 'PyTorch native SDPA'}")
-
         def restart_comfy(model_tag: str, sage_enabled: bool):
-            flag = "--use-sage-attention" if sage_enabled else ""
+            flag = "--use-sage-attention" if sage_enabled else "--use-pytorch-cross-attention"
             rcmd = f"""
 /venv/main/bin/python - <<'PY'
 import os, signal
@@ -820,6 +1095,7 @@ cd /opt/workspace-internal/ComfyUI
 for i in $(seq 1 60); do
   if curl -sf --noproxy '*' http://127.0.0.1:18188/queue >/dev/null 2>&1; then
     echo "COMFY_UP drop_caches=$DC"
+    echo "BACKEND $(grep -oE 'Using [a-z -]*attention( in VAE)?' /root/bench/comfy_{model_tag}.log | grep -v VAE | head -1)"
     exit 0
   fi
   sleep 2
@@ -828,12 +1104,20 @@ echo "COMFY_TIMEOUT"
 cat /root/bench/comfy_{model_tag}.log | tail -30
 exit 1
 """
-            pr = ssh_cmd(ssh_host, ssh_port, ssh_key, rcmd, timeout=160, via_stdin=True, kh_file=kh_file)
-            if pr.returncode != 0 or "COMFY_UP" not in pr.stdout:
+            for _ in range(2):
+                pr = ssh_cmd(ssh_host, ssh_port, ssh_key, rcmd, timeout=160, via_stdin=True, kh_file=kh_file)
+                if pr.returncode == 0 and "COMFY_UP" in pr.stdout:
+                    break
+                log(f"ComfyUI restart for {model_tag}: rc={pr.returncode} {pr.stderr[-200:]}")
+            else:
                 raise RuntimeError(f"ComfyUI restart failed for {model_tag}: {pr.stdout} {pr.stderr}")
-            log(f"Fresh ComfyUI started for {model_tag} (sage={sage_enabled}): {pr.stdout.strip()}")
+            want = "BACKEND Using " + ("sage" if sage_enabled else "pytorch") + " attention"
+            if want not in pr.stdout:
+                raise RuntimeError(f"ComfyUI for {model_tag} reports another backend: {pr.stdout.strip()}")
+            log(f"Fresh ComfyUI started for {model_tag}: {pr.stdout.strip()}")
 
         runs_manifest = []
+        comfy_tags = []
         clips_dir = STUDY_DIR / "clips"
         res_dir = STUDY_DIR / "results"
         logs_dir = STUDY_DIR / "logs"
@@ -841,87 +1125,42 @@ exit 1
         res_dir.mkdir(parents=True, exist_ok=True)
         logs_dir.mkdir(parents=True, exist_ok=True)
 
-        measured_hy_sec = None
-        current_model_sage = use_sage
+        measured = {}
+        need_restart = False
+        failures_in_a_row = 0
 
-        for idx, item in enumerate(schedule, 1):
-            elapsed_h = (time.monotonic() - rent_t0) / 3600.0
-            spent_est = elapsed_h * hourly_rate + net_cost_est
-            est_run_sec = item["est_sec"]
-            if item["model"] == "hunyuan15":
-                est_run_sec = measured_hy_sec if measured_hy_sec else (item["est_sec"] * hy_speed_factor)
-            projected_after = spent_est + (est_run_sec / 3600.0) * hourly_rate
+        def time_left():
+            """Seconds a generation may still use: money first, then the recovery stretch."""
+            by_money = (hard_stop_usd - spent_prior - net_cost_est) / hourly_rate * 3600
+            return min(by_money, max_wall_sec - RECOVERY_SEC) - (time.monotonic() - rent_t0)
 
-            if projected_after > hard_stop_usd:
-                log(
-                    f"Budget guard reached before {item['label']}: spent_est=${spent_est:.4f}, "
-                    f"next_run_est=${(est_run_sec/3600)*hourly_rate:.4f} -> projected ${projected_after:.4f} > ${hard_stop_usd:.2f}. Stopping cleanly."
-                )
-                break
+        def save(rec):
+            runs_manifest[:] = [r for r in runs_manifest if r["label"] != rec["label"]]
+            runs_manifest.append({k: rec.get(k, "") for k in RESULT_FIELDS})
+            (STUDY_DIR / "runs_manifest.json").write_text(json.dumps(runs_manifest, indent=1) + "\n", encoding="utf-8")
+            with open(STUDY_DIR / "results.csv", "w", newline="", encoding="utf-8") as cf:
+                w = csv.DictWriter(cf, fieldnames=RESULT_FIELDS, lineterminator="\n")
+                w.writeheader()
+                w.writerows(runs_manifest)
 
-            if item["restart_comfy"]:
-                current_model_sage = use_sage
-                restart_comfy(item["model"], current_model_sage)
-
-            log(f"[{idx}/{len(schedule)}] Running {item['label']} ({item['regime']}, spent_est=${spent_est:.4f})...")
-            run_cmd_str = (
-                f"/venv/main/bin/python /root/bench/run_one_v3.py "
-                f"/root/bench/workflows/{item['label']}.json {item['label']} {item['regime']} {item['timeout_sec']}"
-            )
-            pr = ssh_cmd(ssh_host, ssh_port, ssh_key, run_cmd_str, timeout=item["timeout_sec"] + 90, kh_file=kh_file)
-            if pr.returncode != 0:
-                log(f"ERROR on {item['label']}: rc={pr.returncode} out={pr.stdout[-300:]} err={pr.stderr[-300:]}")
-                if item["restart_comfy"] and current_model_sage:
-                    log(f"Retrying {item['label']} with stock PyTorch SDPA fallback...")
-                    current_model_sage = False
-                    restart_comfy(item["model"] + "_sdpa", False)
-                    pr = ssh_cmd(ssh_host, ssh_port, ssh_key, run_cmd_str, timeout=item["timeout_sec"] + 90, kh_file=kh_file)
-                if pr.returncode != 0:
-                    continue
-
-            # Pull JSON, VRAM CSV, and MP4 immediately
-            local_json = res_dir / f"{item['label']}.json"
-            local_vram = res_dir / f"vram_{item['label']}.csv"
-            scp_from(ssh_host, ssh_port, ssh_key, f"/root/bench/results/{item['label']}.json", local_json, kh_file=kh_file)
-            scp_from(ssh_host, ssh_port, ssh_key, f"/root/bench/results/vram_{item['label']}.csv", local_vram, kh_file=kh_file)
-            rj = json.loads(local_json.read_text(encoding="utf-8"))
-            remote_mp4 = (rj.get("output_files") or [None])[0]
-            if not remote_mp4:
-                log(f"WARNING: no output MP4 recorded for {item['label']}")
-                continue
-            clip_fn = Path(remote_mp4).name
-            local_mp4 = clips_dir / clip_fn
-            scp_from(ssh_host, ssh_port, ssh_key, remote_mp4, local_mp4, kh_file=kh_file)
+        def save_success(item, base, fetched):
+            rj, local_mp4 = fetched
+            clip_fn = local_mp4.name
 
             ok_clip, clip_msg = verify_clip_sanity(local_mp4)
-            if not ok_clip and item["restart_comfy"] and current_model_sage:
-                log(f"WARNING: degenerate output under SageAttention ({clip_msg}); falling back to PyTorch SDPA for {item['model']}")
-                current_model_sage = False
-                restart_comfy(item["model"] + "_sdpa", False)
-                pr = ssh_cmd(ssh_host, ssh_port, ssh_key, run_cmd_str, timeout=item["timeout_sec"] + 90, kh_file=kh_file)
-                scp_from(ssh_host, ssh_port, ssh_key, f"/root/bench/results/{item['label']}.json", local_json, kh_file=kh_file)
-                scp_from(ssh_host, ssh_port, ssh_key, f"/root/bench/results/vram_{item['label']}.csv", local_vram, kh_file=kh_file)
-                rj = json.loads(local_json.read_text(encoding="utf-8"))
-                remote_mp4 = rj["output_files"][0]
-                clip_fn = Path(remote_mp4).name
-                local_mp4 = clips_dir / clip_fn
-                scp_from(ssh_host, ssh_port, ssh_key, remote_mp4, local_mp4, kh_file=kh_file)
-                ok_clip, clip_msg = verify_clip_sanity(local_mp4)
+            if not ok_clip:
+                log(f"WARNING: degenerate output for {item['label']}: {clip_msg}")
 
             wall_s = float(rj["wall_sec"])
-            if item["model"] == "hunyuan15":
-                measured_hy_sec = wall_s
+            measured[(item["model"], item["regime"], item["attention"])] = wall_s
             run_cost = round((wall_s / 3600.0) * hourly_rate, 4)
             vs = rj.get("vram_summary") or {}
             pb = rj.get("phase_buckets_sec") or {}
-            rec = {
-                "label": item["label"],
-                "model": item["model"],
-                "model_name": item["model_name"],
-                "scene": item["scene"],
-                "seed": item["seed"],
-                "regime": item["regime"],
-                "attention": "sageattention" if current_model_sage else "pytorch_sdpa",
+            save({
+                **base,
+                "regime": observed_regime(
+                    item["regime"], pb.get("text_encoder_sec"), len(rj.get("ws_cached_nodes") or [])),
+                "attention": "sageattention" if item["attention"] == "sage" else "pytorch_sdpa",
                 "status": rj.get("status_str"),
                 "sanity_ok": ok_clip,
                 "sanity_detail": clip_msg,
@@ -937,55 +1176,145 @@ exit 1
                 "peak_power_w": vs.get("peak_power_w"),
                 "cost_usd": run_cost,
                 "clip_filename": clip_fn,
-            }
-            runs_manifest.append(rec)
-            (STUDY_DIR / "runs_manifest.json").write_text(
-                json.dumps(runs_manifest, indent=1) + "\n", encoding="utf-8"
-            )
-            with open(STUDY_DIR / "results.csv", "w", newline="", encoding="utf-8") as cf:
-                w = csv.DictWriter(cf, fieldnames=list(rec.keys()), lineterminator="\n")
-                w.writeheader()
-                w.writerows(runs_manifest)
+            })
             log(
                 f"Done {item['label']}: wall={wall_s:.1f}s (TE={pb.get('text_encoder_sec')}s, "
                 f"samp={pb.get('sampler_sec')}s, VAE={pb.get('vae_decode_sec')}s) | "
                 f"VRAM {vs.get('start_gib')}->{vs.get('peak_gib')} GiB | ${run_cost:.4f} | {clip_msg}"
             )
 
-        # Pull ComfyUI logs before teardown
-        for m in MODELS:
-            for suffix in ("", "_sdpa"):
-                p_log = logs_dir / f"comfy_{m['key']}{suffix}.log"
-                try:
-                    scp_from(ssh_host, ssh_port, ssh_key, f"/root/bench/comfy_{m['key']}{suffix}.log", p_log, timeout=45, kh_file=kh_file)
-                except Exception:
-                    pass
+        for idx, item in enumerate(schedule, 1):
+            elapsed_h = (time.monotonic() - rent_t0) / 3600.0
+            spent_est = spent_prior + elapsed_h * hourly_rate + net_cost_est
+            run_key = (item["model"], item["regime"], item["attention"])
+            est_run_sec = measured.get(run_key, item["est_sec"])
+            projected_after = spent_est + ((est_run_sec + RUN_OVERHEAD_SEC) / 3600.0) * hourly_rate
 
+            if projected_after > hard_stop_usd or time_left() < est_run_sec:
+                log(
+                    f"Budget guard reached before {item['label']}: spent_est=${spent_est:.4f}, "
+                    f"next_run_est=${(est_run_sec/3600)*hourly_rate:.4f} -> projected ${projected_after:.4f} > ${hard_stop_usd:.2f}. Stopping cleanly."
+                )
+                break
+
+            base = {k: item[k] for k in BASE_FIELDS}
+            log(f"[{idx}/{len(schedule)}] Running {item['label']} ({item['regime']}, spent_est=${spent_est:.4f})...")
+            fetched, status = None, "interrupted"
+            for _ in range(2):  # Only transport problems are retried; a failed generation counts as a result.
+                if item["restart_comfy"] or need_restart:
+                    comfy_tag = item["model"] if item["phase"] == "main" and not need_restart else f"{item['label']}_r{len(comfy_tags)}"
+                    restart_comfy(comfy_tag, item["attention"] == "sage")
+                    comfy_tags.append(comfy_tag)
+                    need_restart = False
+                run_timeout = int(min(item["timeout_sec"], time_left()))
+                if run_timeout < est_run_sec:
+                    log(f"{item['label']}: {run_timeout}s left, not enough for another try")
+                    break
+                run_cmd_str = (
+                    f"/venv/main/bin/python /root/bench/run_one_v3.py "
+                    f"/root/bench/workflows/{item['label']}.json {item['label']} {item['regime']} {run_timeout}"
+                )
+                pr = ssh_cmd(ssh_host, ssh_port, ssh_key, run_cmd_str, timeout=run_timeout + 90, kh_file=kh_file)
+                if pr.returncode == 0:
+                    fetched = fetch_run(ssh_host, ssh_port, ssh_key, item["label"], clips_dir, res_dir, kh_file)
+                    status = "success" if fetched else "copy_failed"
+                    break
+                log(f"ERROR on {item['label']}: rc={pr.returncode} out={pr.stdout[-300:]} err={pr.stderr[-300:]}")
+                need_restart = True
+                if pr.returncode == 4 or (pr.returncode == 6 and run_timeout == item["timeout_sec"]):
+                    status = "generation_failed"
+                    break
+                if pr.returncode == 6:  # Cut short by our budget, so it says nothing about the model.
+                    break
+                # The connection may have dropped after the clip was finished; paying twice helps nobody.
+                fetched = fetch_run(ssh_host, ssh_port, ssh_key, item["label"], clips_dir, res_dir, kh_file, tries=1)
+                if fetched:
+                    status = "success"
+                    break
+            if not fetched:
+                save({**base, "status": status})
+                failures_in_a_row += 1
+                if failures_in_a_row == 3:
+                    stopped_early = "three runs in a row failed; the host is not usable"
+                    break
+                continue
+            failures_in_a_row = 0
+            save_success(item, base, fetched)
+
+        # Last chance for clips that were generated and paid for but not copied.
+        for item in schedule:
+            row = next((r for r in runs_manifest if r["label"] == item["label"]), None)
+            if row and row["status"] == "copy_failed":
+                fetched = fetch_run(ssh_host, ssh_port, ssh_key, item["label"], clips_dir, res_dir, kh_file, tries=1)
+                if fetched:
+                    save_success(item, {k: row[k] for k in BASE_FIELDS}, fetched)
+        pending = [r["label"] for r in runs_manifest if r["status"] == "copy_failed"]
+
+        # Pull ComfyUI logs before teardown
+        logs = ssh_cmd(ssh_host, ssh_port, ssh_key, "cd /root/bench && tail -c 60000 comfy_*.log", timeout=60, kh_file=kh_file)
+        (logs_dir / "comfy_all.log").write_text(logs.stdout, encoding="utf-8")
+
+        # Everything is copied by now, so this is the safe moment to learn whether layer 3 works.
+        if pending:
+            log(f"Self-destroy test skipped: {pending} still on the host")
+        elif deadman_armed:
+            st = ssh_cmd(ssh_host, ssh_port, ssh_key, deadman_script(iid, 0, "selftest"),
+                         timeout=20, via_stdin=True, kh_file=kh_file)
+            gone = False
+            for _ in range(6):
+                time.sleep(5)
+                gone = instance_gone(token, iid)
+                if gone:
+                    break
+            log("Self-destroy with the per-instance key: " + (
+                "INDETERMINATE, the request was not confirmed as started" if "DEADMAN_ARMED" not in st.stdout
+                else "instance gone within 30 s of the request" if gone else "did NOT work within 30 s"))
+
+    except RuntimeError as e:
+        stopped_early = str(e)  # What was already paid for is still packed after the teardown.
+        log(f"STOPPED EARLY: {stopped_early}")
     finally:
-        if kh_file and kh_file.exists():
-            kh_file.unlink()
-        if watchdog_proc:
-            watchdog_proc.kill()
+        for sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+            signal.signal(sig, signal.SIG_IGN)
+        if isinstance(sys.exc_info()[1], Exception):
+            log(f"Unexpected {type(sys.exc_info()[1]).__name__}: {sys.exc_info()[1]}")
+        released = not rent_requested
+        if rent_requested:
+            by_id = destroy_instance_confirmed(token, iid, receipt_path) if iid else True
+            clear, seen = sweep_label(token, vast_label, empty_checks=12 if lost_response else 2)
+            released = clear and (by_id or instance_gone(token, iid))
+            if released and lost_response and not seen:
+                # The contract may still be listed late: look every minute for 24 h, starting now.
+                spawn_local_watchdog(token, vast_label, 0)
+                released = False
+            if clear and watchdog_proc and (released or lost_response):
+                watchdog_proc.kill()
+            if not released:
+                log(f"CRITICAL: Vast did not confirm that nothing labelled {vast_label} is running. Watchdog left "
+                    f"armed. Check https://cloud.vast.ai/instances/ now")
         if iid:
-            destroy_instance_confirmed(token, iid, receipt_path)
             time.sleep(3)
             st_end, me_end = vast_call(token, "GET", f"{API_V0}/users/current/")
-            if st_end == 200 and isinstance(me_end, dict) and receipt_path and receipt_path.exists():
+            if st_end == 200 and isinstance(me_end, dict):
                 credit_end = float(me_end.get("credit") or 0.0)
-                rec = json.loads(receipt_path.read_text(encoding="utf-8"))
-                rec["credit_after"] = credit_end
-                rec["net_spent_usd"] = round(credit_start - credit_end, 4)
-                receipt_path.write_text(json.dumps(rec, indent=1) + "\n", encoding="utf-8")
+                update_receipt(receipt_path, credit_after=credit_end, net_spent_usd=round(credit_start - credit_end, 4))
                 log(f"Final Vast credit=${credit_end:.4f} (total session spend=${credit_start - credit_end:.4f})")
+        if kh_file:
+            kh_file.unlink(missing_ok=True)
+        if not released:
+            raise SystemExit(3)  # Inside the finally so that no earlier error can hide it.
 
     # Build blind evaluation pack automatically
-    if (STUDY_DIR / "runs_manifest.json").exists():
-        log("Building leak-proof blind evaluation pack...")
+    rows = STUDY_DIR / "runs_manifest.json"
+    if rows.exists() and any(r["status"] == "success" and r["phase"] == "main" for r in json.loads(rows.read_text(encoding="utf-8"))):
+        log("Building blind evaluation pack...")
         subprocess.run(
             [sys.executable, str(REPO / "scripts" / "make_blind_pack.py"), "prepare", str(STUDY_DIR)],
             check=True,
         )
-        log("STUDY v3 COMPLETE.")
+    if stopped_early:
+        raise SystemExit(f"Stopped early: {stopped_early}")
+    log("STUDY COMPLETE.")
 
 
 if __name__ == "__main__":

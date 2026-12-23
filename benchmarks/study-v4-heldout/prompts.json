@@ -1,0 +1,179 @@
+{
+ "study_id": "study-v4-heldout",
+ "label_prefix": "v4",
+ "protocol": "docs/study-v4-protocol.md",
+ "models": [
+  "ltx25",
+  "wan14b_lightning",
+  "wan5b"
+ ],
+ "attention_ab": {
+  "models": [
+   "ltx25",
+   "wan14b_lightning",
+   "wan5b"
+  ],
+  "sequence": [
+   "sage",
+   "sdpa",
+   "sdpa",
+   "sage"
+  ],
+  "scenes": [
+   "h07_origami",
+   "h09_jump"
+  ]
+ },
+ "scenes": [
+  {
+   "id": "h01_headphones",
+   "category": "closeup_face",
+   "focus": "Facial muscle relaxation, eyelid motion, headphone geometry",
+   "prompt": "One continuous 5-second shot at 24 fps. Exactly one person in frame: close-up of a 42-year-old man with short black hair and a neatly trimmed beard wearing large matte headphones and a gray sweatshirt in a home recording studio. He slowly closes his eyes and relaxes his brow as he settles into the music. The camera pushes forward from a head-and-shoulders portrait to a tight facial close-up. Diffused white light from a large overhead softbox, 85 mm lens, no cuts, no text, no other people. Sound: faint muffled bass, soft breathing, quiet ventilation.",
+   "seed": 4201
+  },
+  {
+   "id": "h02_bubble",
+   "category": "closeup_face",
+   "focus": "Lip deformation, translucent surface expansion, facial identity stability",
+   "prompt": "One continuous 5-second shot at 24 fps. Exactly one person in frame: tight frontal close-up of a 25-year-old woman with a straight black bob wearing a denim jacket against a pastel peach studio backdrop. She blows a small pink chewing gum bubble until it reaches the size of a plum and holds it intact. The camera remains completely stationary. Two large frontal strip lights produce clean vertical reflections on the curved bubble, 100 mm lens, natural skin texture, no cuts, no text, no other people. Sound: gentle exhalation, faint studio room tone.",
+   "seed": 4202
+  },
+  {
+   "id": "h03_laugh",
+   "category": "closeup_face",
+   "focus": "Expressive facial motion, teeth consistency, fine wrinkles around eyes",
+   "prompt": "One continuous 5-second shot at 24 fps. Exactly one person in frame: close-up of a 68-year-old woman with cropped silver hair wearing a navy cardigan in a cozy living room with blurred bookshelves. She breaks into a brief spontaneous laugh that settles into a broad grin. The camera moves through a gentle twenty-degree arc from her left cheek toward a frontal view. Cool daylight reflected from a snow-covered courtyard fills the room through a bay window, 75 mm lens, no cuts, no text, no other people. Sound: warm laughter, soft fabric movement, distant ticking clock.",
+   "seed": 4203
+  },
+  {
+   "id": "h04_swimmer",
+   "category": "closeup_face",
+   "focus": "Wet hair adhesion, cheek inflation, coordinated mouth and facial movement",
+   "prompt": "One continuous 5-second shot at 24 fps. Exactly one person in frame: close-up of a 34-year-old man with wet curly hair wearing a plain blue T-shirt beside an indoor swimming pool. With his face already damp, he puffs out both cheeks, holds them inflated briefly, then exhales through pursed lips until his cheeks flatten. The camera pulls back smoothly from a tight facial close-up to reveal both shoulders. Rippling light reflected from the pool plays across his cheeks, 90 mm lens, no cuts, no text, no other people. Sound: sustained puff of air, echoing water movement, low filtration hum.",
+   "seed": 4204
+  },
+  {
+   "id": "h05_citrus",
+   "category": "hands_object",
+   "focus": "Finger pressure, fruit deformation, liquid separation and gravity",
+   "prompt": "One continuous 5-second shot at 24 fps. Exactly one person in frame: close-up of the hands of a 38-year-old woman wearing a green cotton blouse in a tiled home kitchen. She squeezes half a ripe orange with both hands over a clear glass bowl until the stream of juice dwindles to individual drops. The camera tilts downward from her knuckles to the accumulating juice. Bright white under-cabinet lights illuminate the translucent pulp, 65 mm lens, realistic finger joints, no cuts, no text, no other people. Sound: wet squeezing, juice dripping into glass, refrigerator hum.",
+   "seed": 4205
+  },
+  {
+   "id": "h06_zipper",
+   "category": "hands_object",
+   "focus": "Precision pinch grip, zipper tooth alignment, flexible fabric deformation",
+   "prompt": "One continuous 5-second shot at 24 fps. Exactly one person in frame: close-up of the hands of a 29-year-old man wearing a burgundy sweater at a bedroom packing bench. His left hand steadies a small open canvas travel pouch while his right thumb and index finger pull the brass zipper from the left end to the right stop, then release it to reveal the fully closed seam. The camera remains fixed overhead with both ends of the zipper visible throughout. Soft amber light from a shaded bedside lamp, 70 mm lens, no cuts, no text, no other people. Sound: zipper rasp, canvas rustling, quiet indoor ambience.",
+   "seed": 4206
+  },
+  {
+   "id": "h07_origami",
+   "category": "hands_object",
+   "focus": "Bimanual coordination, paper topology, persistent crease geometry",
+   "prompt": "One continuous 5-second shot at 24 fps. Exactly one person in frame: overhead close-up of the hands of a 46-year-old woman wearing a striped long-sleeved shirt at a craft table in an art classroom. She folds a square sheet of plain red paper diagonally into a triangle, pressing the crease flat with her fingertips. The camera remains fixed directly above the table. Even north-facing skylight reveals the paper fibers and delicate finger shadows, 50 mm lens, no cuts, no text, no other people. Sound: crisp paper folding, fingertips sliding across paper, faint outdoor birds.",
+   "seed": 4207
+  },
+  {
+   "id": "h08_bolt",
+   "category": "hands_object",
+   "focus": "Rotational tool motion, hand grip, mechanical contact consistency",
+   "prompt": "One continuous 5-second shot at 24 fps. Exactly one person in frame: close-up of the hands of a 52-year-old man wearing a faded work shirt in a bicycle repair workshop. His left hand braces a silver bicycle stem while his right hand grips the far end of a long red-handled hex key seated in a bolt. He swings the exposed handle clockwise from twelve to three o'clock. The camera pushes in from directly above, keeping the entire tool in frame. A narrow work light casts hard-edged shadows across brushed aluminum, 100 mm macro lens, no cuts, no text, no other people. Sound: subtle metal creak, distant workshop fan, fabric rustle.",
+   "seed": 4208
+  },
+  {
+   "id": "h09_jump",
+   "category": "fullbody_motion",
+   "focus": "Airborne body mechanics, knee compression, simultaneous foot contact",
+   "prompt": "One continuous 5-second shot at 24 fps. Exactly one person in frame: full-body view of a 31-year-old woman wearing a plain athletic T-shirt, leggings and white sneakers in an empty training gym. She performs one standing jump onto a low wooden exercise box, landing with both feet and straightening into a balanced upright position. The camera remains stationary at waist height with her entire body visible throughout. Broad fluorescent ceiling fixtures provide even illumination, 35 mm lens, no cuts, no text, no other people. Sound: sneaker squeak, solid landing thump, reverberant gym ambience.",
+   "seed": 4209
+  },
+  {
+   "id": "h10_stairs",
+   "category": "fullbody_motion",
+   "focus": "Alternating leg motion, stair clearance, vertical displacement and balance",
+   "prompt": "One continuous 5-second shot at 24 fps. Exactly one person in frame: full-body side view of a 58-year-old man in a tan jacket, dark jeans and leather shoes at the entrance of a modern concrete library. He climbs four broad steps and comes to a complete stop on the upper landing. The camera rises vertically alongside him, keeping his head and shoes visible. Low winter sunlight filtered through architectural louvers casts parallel bands across the staircase, 40 mm lens, no cuts, no text, no other people. Sound: measured shoe taps on concrete, distant traffic, dry leaves scraping.",
+   "seed": 4210
+  },
+  {
+   "id": "h11_cartwheel",
+   "category": "fullbody_motion",
+   "focus": "Inverted anatomy, limb sequencing, hand-ground contact and recovery",
+   "prompt": "One continuous 5-second shot at 24 fps. Exactly one person in frame: full-body wide shot of a 27-year-old woman wearing a fitted purple T-shirt, black joggers and lightweight sneakers on a grassy recreation field. She completes one controlled cartwheel from left to right and finishes standing upright with both feet planted. The camera pans right to follow her entire body through the rotation. Uniform light from a dense overcast sky produces soft shadows beneath her limbs, 28 mm lens, no cuts, no text, no other people. Sound: palms brushing grass, soft shoe impacts, distant lawn mower.",
+   "seed": 4211
+  },
+  {
+   "id": "h12_chair",
+   "category": "fullbody_motion",
+   "focus": "Weight transfer, seated body contact, clothing compression and joint alignment",
+   "prompt": "One continuous 5-second shot at 24 fps. Exactly one person in frame: full-body view of a 63-year-old woman wearing a cream sweater, loose trousers and loafers standing directly in front of a low upholstered armchair in a furniture showroom. She carefully lowers herself into the chair until her back rests against the cushion and both feet settle flat on the floor. The camera slowly pulls back, revealing more floor around the chair. Warm recessed ceiling spotlights illuminate the upholstery, 45 mm lens, no cuts, no text, no other people. Sound: cushion compression, clothing rustle, quiet showroom ventilation.",
+   "seed": 4212
+  },
+  {
+   "id": "h13_candle",
+   "category": "lowlight",
+   "focus": "Flame extinction, abrupt exposure change, smoke motion in deep shadows",
+   "prompt": "One continuous 5-second shot at 24 fps. Exactly one person in frame: medium close-up of a 36-year-old woman wearing a dark green blouse seated at a dining table after sunset. She leans forward and blows out a single burning taper candle, leaving a thin plume of smoke curling upward. The camera remains locked in a side profile view. The candle provides the main light while a visible window casts steady blue twilight across her face and the wick throughout the shot, 50 mm lens, no cuts, no text, no other people. Sound: gentle blowing, faint wick crackle, distant evening insects.",
+   "seed": 4213
+  },
+  {
+   "id": "h14_flashlight",
+   "category": "lowlight",
+   "focus": "Moving light cone, shadow direction, detail recovery in dark surroundings",
+   "prompt": "One continuous 5-second shot at 24 fps. Exactly one person in frame: medium rear view of a 45-year-old man in a plaid shirt and jeans inside a dark attic with exposed wooden rafters. He sweeps a handheld flashlight from a stack of cardboard boxes on the right across the floor to an old wooden rocking chair on the left, stopping the beam on its seat. The camera pans left with the moving beam. A single cool flashlight illuminates drifting dust against deep shadows, 35 mm lens, no cuts, no text, no other people. Sound: floorboards creaking, faint roof wind, soft sleeve movement.",
+   "seed": 4214
+  },
+  {
+   "id": "h15_projector",
+   "category": "lowlight",
+   "focus": "Changing colored illumination, facial shadow detail, foreground occlusion",
+   "prompt": "One continuous 5-second shot at 24 fps. Exactly one person in frame: medium close-up of a 24-year-old man wearing a gray hoodie seated in an otherwise empty dark cinema. He takes one piece of popcorn from a plain paper tub and puts it into his mouth. The camera moves slowly forward along the row toward his face. Soft alternating blue and amber light reflected from an unseen movie screen illuminates his features against dark red seats, 65 mm lens, no cuts, no text, no other people. Sound: popcorn crunch, paper tub rustling, low projector rumble.",
+   "seed": 4215
+  },
+  {
+   "id": "h16_fireplace",
+   "category": "lowlight",
+   "focus": "Irregular firelight, textile folds, warm highlights against dark backgrounds",
+   "prompt": "One continuous 5-second shot at 24 fps. Exactly one person in frame: medium shot of a 55-year-old woman wearing a charcoal knit sweater seated on a bench inside a rustic mountain cabin at night. She draws a thick wool blanket from her lap up around both shoulders until it rests snugly in place. The camera slides horizontally from left to right by half a meter. Flickering orange light from a stone fireplace provides the only illumination, 40 mm lens, no cuts, no text, no other people. Sound: crackling logs, heavy wool brushing, faint wind outside.",
+   "seed": 4216
+  },
+  {
+   "id": "h17_watch",
+   "category": "product_or_animal",
+   "focus": "Rigid product geometry, moving specular highlights, fine mechanical detail",
+   "prompt": "One continuous 5-second shot at 24 fps. No people in frame. Exactly one stainless steel wristwatch with a plain black dial, simple unnumbered hour markers and a brown leather strap stands upright on a motorized turntable against a charcoal studio wall. The watch rotates through ninety degrees from a frontal view to a side profile and stops. The camera remains stationary at dial height, with a fixed vertical white stripe on the wall visible beside the watch throughout. A narrow overhead strip softbox creates a traveling white highlight across the polished bezel, 100 mm macro lens, no cuts, no text. Sound: faint turntable motor, delicate mechanical ticking, quiet studio ambience.",
+   "seed": 4217
+  },
+  {
+   "id": "h18_soda",
+   "category": "product_or_animal",
+   "focus": "Carbonation physics, transparent material rendering, rising liquid level",
+   "prompt": "One continuous 5-second shot at 24 fps. No people in frame. Exactly one clear cylindrical drinking glass stands on a pale stone pedestal against a mint green studio background. A stream of sparkling water enters from above the frame, filling the glass from one-quarter to three-quarters full before stopping. The camera tilts upward with the rising waterline. A bright diffused backlight shines through the glass, revealing fine bubbles and refracted edges, 85 mm lens, no cuts, no text. Sound: fizzy water pouring, tiny bubbles popping, faint room tone.",
+   "seed": 4218
+  },
+  {
+   "id": "h19_dog",
+   "category": "product_or_animal",
+   "focus": "Quadruped posture transition, paw placement, fur and ear dynamics",
+   "prompt": "One continuous 5-second shot at 24 fps. No people in frame. Exactly one adult golden retriever sits on a woven rug in a sunroom surrounded by potted plants. The dog stretches its front paws forward and lowers its chest to the rug, finishing in a relaxed lying position with its head raised. The camera descends smoothly from sitting eye level to lying eye level. Dappled sunlight passing through the glass roof and hanging vines illuminates the golden fur, 50 mm lens, no cuts, no text. Sound: soft panting, claws brushing the rug, garden birds outside.",
+   "seed": 4219
+  },
+  {
+   "id": "h20_kingfisher",
+   "category": "product_or_animal",
+   "focus": "Rapid wing articulation, takeoff trajectory, subject tracking against foliage",
+   "prompt": "One continuous 5-second shot at 24 fps. No people in frame. Exactly one adult kingfisher perches on a slender branch on the left above a still woodland pond. The bird launches from the branch and flies rightward to a nearby mossy stump on the right, landing securely and folding its wings. The camera pans right to follow the bird between the two perches. Pale dawn light scattered through low mist gives the blue feathers a soft luminous edge, 200 mm telephoto lens, no cuts, no text. Sound: quick wingbeats, faint pond ripples, distant woodland insects.",
+   "seed": 4220
+  }
+ ],
+ "analysis": {
+  "ref": "ltx25",
+  "primary": "wan14b_lightning",
+  "secondary": [
+   "wan5b"
+  ],
+  "min_camera": 1,
+  "alpha": 0.05,
+  "min_kappa": 0.4
+ }
+}

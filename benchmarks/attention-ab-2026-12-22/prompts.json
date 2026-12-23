@@ -1,0 +1,38 @@
+{
+ "study_id": "attention-ab-2026-12-22",
+ "label_prefix": "ab1",
+ "protocol": "docs/attention-ab-protocol.md",
+ "models": [],
+ "attention_ab": {
+  "models": [
+   "ltx25",
+   "wan14b_lightning"
+  ],
+  "sequence": [
+   "sage",
+   "sdpa",
+   "sdpa",
+   "sage"
+  ],
+  "scenes": [
+   "h07_origami",
+   "h09_jump"
+  ]
+ },
+ "scenes": [
+  {
+   "id": "h07_origami",
+   "category": "hands_object",
+   "focus": "Bimanual coordination, paper topology, persistent crease geometry",
+   "prompt": "One continuous 5-second shot at 24 fps. Exactly one person in frame: overhead close-up of the hands of a 46-year-old woman wearing a striped long-sleeved shirt at a craft table in an art classroom. She folds a square sheet of plain red paper diagonally into a triangle, pressing the crease flat with her fingertips. The camera remains fixed directly above the table. Even north-facing skylight reveals the paper fibers and delicate finger shadows, 50 mm lens, no cuts, no text, no other people. Sound: crisp paper folding, fingertips sliding across paper, faint outdoor birds.",
+   "seed": 4207
+  },
+  {
+   "id": "h09_jump",
+   "category": "fullbody_motion",
+   "focus": "Airborne body mechanics, knee compression, simultaneous foot contact",
+   "prompt": "One continuous 5-second shot at 24 fps. Exactly one person in frame: full-body view of a 31-year-old woman wearing a plain athletic T-shirt, leggings and white sneakers in an empty training gym. She performs one standing jump onto a low wooden exercise box, landing with both feet and straightening into a balanced upright position. The camera remains stationary at waist height with her entire body visible throughout. Broad fluorescent ceiling fixtures provide even illumination, 35 mm lens, no cuts, no text, no other people. Sound: sneaker squeak, solid landing thump, reverberant gym ambience.",
+   "seed": 4209
+  }
+ ]
+}

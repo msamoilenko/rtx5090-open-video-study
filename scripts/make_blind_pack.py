@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
-"""Build a leak-proof blind evaluation pack and compute cost-per-usable-take.
+"""Build a blind evaluation pack and score it. Blind means: file names, codec, size, audio and
+metadata do not identify the model. Visual style still can, so the primary rater must be someone
+who has not seen clips from these models (in v3, brightness alone separated them in 2 of 4 scenes).
 
 Subcommands:
   prepare <study_dir> [--reuse-key]
                         Normalize clips to 1280x704 CBR 8 Mbps, strip audio & metadata,
                         measure LTX-2.5 integrated LUFS (`ebur128`), emit shuffled
-                        UUID/index clips + browser rater `blind_eval/review.html` +
-                        sealed key `blind_eval/.sealed_key.json`. Pass `--reuse-key`
-                        to reconstruct the exact committed blind filenames for a 2nd rater.
-  score <study_dir> <scorecard.csv>
-                        Unblind `scorecard.csv` against `.sealed_key.json` and print
-                        per-model approval rate, regime timings, and cost per usable take.
+                        UUID/index clips + browser rater `blind_eval/review.html`. The key goes to
+                        `blind_key.json`, outside `blind_eval/`, so that folder can be handed to a
+                        rater as is. An existing key is never replaced: pass `--reuse-key` to
+                        rebuild the same pack.
+  score <study_dir> <scorecard.csv> --rater NAME
+                        Unblind a complete scorecard into `blind_scores_<NAME>.csv`. Refuses
+                        missing, duplicate, unknown or out-of-range rows and existing outputs.
+                        Statistics: scripts/analyze_scores.py.
 """
+import argparse
 import csv
 import hashlib
 import json
@@ -33,6 +38,11 @@ def probe_clip(path: Path):
     streams = d.get("streams") or []
     vs = next((s for s in streams if s.get("codec_type") == "video"), {})
     as_ = next((s for s in streams if s.get("codec_type") == "audio"), None)
+    # What a player or `ffprobe` could show about the source; sizes and hashes are left out.
+    look = [(s.get("codec_type"), *(str(s.get(k)) for k in (
+        "codec_name", "profile", "level", "pix_fmt", "color_range", "color_space", "color_transfer",
+        "color_primaries", "chroma_location", "time_base", "duration", "r_frame_rate", "sample_aspect_ratio")),
+        str(sorted((s.get("tags") or {}).items())), str(s.get("side_data_list"))) for s in streams]
     tags = [
         k for k in (fmt.get("tags") or {})
         if k not in ("major_brand", "minor_version", "compatible_brands", "encoder")
@@ -46,6 +56,7 @@ def probe_clip(path: Path):
         "has_audio": as_ is not None,
         "audio_codec": as_.get("codec_name") if as_ else None,
         "extra_tags": tags,
+        "look": str((look, fmt.get("duration"), sorted((fmt.get("tags") or {}).items()))),
         "size_bytes": path.stat().st_size,
     }
 
@@ -114,7 +125,7 @@ HTML_TEMPLATE = """<!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Avaliação Cega — RTX 5090 Open Video Study v3</title>
+<title>Avaliação Cega — __STUDY_ID__</title>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #111; color: #eee; margin: 24px; }
   h1 { font-size: 20px; margin-bottom: 6px; }
@@ -133,7 +144,7 @@ HTML_TEMPLATE = """<!doctype html>
 <body>
 <div class="bar">
   <div>
-    <h1>Avaliação Cega — RTX 5090 Video Study v3</h1>
+    <h1>Avaliação Cega — __STUDY_ID__</h1>
     <div id="prog" style="font-size:13px;color:#aaa;">Carregando...</div>
   </div>
   <button class="export" onclick="exportCSV()">Baixar SCORECARD.csv</button>
@@ -141,20 +152,24 @@ HTML_TEMPLATE = """<!doctype html>
 <div id="list"></div>
 <script>
 const ITEMS = __ITEMS_JSON__;
-const state = JSON.parse(localStorage.getItem("ovb_v3_blind") || "{}");
-function setVal(id, field, val) {
+const STORE = "ovb_blind___STUDY_ID__";
+const state = JSON.parse(localStorage.getItem(STORE) || "{}");
+function setVal(id, field, val, btn) {
   state[id] = state[id] || {subject_ok: "", motion: "", camera: "", notes: ""};
   state[id][field] = val;
-  localStorage.setItem("ovb_v3_blind", JSON.stringify(state));
-  render();
+  localStorage.setItem(STORE, JSON.stringify(state));
+  if (btn) btn.parentElement.querySelectorAll("button").forEach(b => b.classList.toggle("sel", b === btn));
+  progress();
+}
+function progress() {
+  const done = ITEMS.filter(it => { const s = state[it.blind_id] || {}; return ["subject_ok","motion","camera"].every(f => (s[f] ?? "") !== ""); }).length;
+  document.getElementById("prog").textContent = `Avaliados: ${done} / ${ITEMS.length} clipes. Assista em tela cheia e em loop. Os vídeos não têm som: ignore a linha "Sound:".`;
 }
 function render() {
-  let done = 0;
   const root = document.getElementById("list");
   root.innerHTML = "";
   ITEMS.forEach((it, idx) => {
     const s = state[it.blind_id] || {subject_ok: "", motion: "", camera: "", notes: ""};
-    if (s.subject_ok !== "" && s.motion !== "" && s.camera !== "") done++;
     const div = document.createElement("div");
     div.className = "card";
     div.innerHTML = `
@@ -163,26 +178,26 @@ function render() {
         <div style="font-weight:700;margin-bottom:4px;">#${idx+1} · ${it.blind_id} · Cena: ${it.scene}</div>
         <div class="prompt">${it.prompt}</div>
         <div class="row">
-          <label>1. Sujeito / Contagem sem falha dura (1 pessoa, sem duplicação bizarra)</label>
+          <label>1. Sujeito e contagem conforme o prompt (em close de mãos: só as mãos de uma pessoa; sem duplicação)</label>
           <div class="opts">
-            <button class="${s.subject_ok===0?'sel':''}" onclick="setVal('${it.blind_id}','subject_ok',0)">0 = Falhou</button>
-            <button class="${s.subject_ok===1?'sel':''}" onclick="setVal('${it.blind_id}','subject_ok',1)">1 = Passou</button>
+            <button class="${s.subject_ok===0?'sel':''}" onclick="setVal('${it.blind_id}','subject_ok',0,this)">0 = Falhou</button>
+            <button class="${s.subject_ok===1?'sel':''}" onclick="setVal('${it.blind_id}','subject_ok',1,this)">1 = Passou</button>
           </div>
         </div>
         <div class="row">
-          <label>2. Movimento, física e anatomia</label>
+          <label>2. A ação pedida acontece até o fim, com movimento, física e forma plausíveis</label>
           <div class="opts">
-            <button class="${s.motion===0?'sel':''}" onclick="setVal('${it.blind_id}','motion',0)">0 = Quebrado</button>
-            <button class="${s.motion===1?'sel':''}" onclick="setVal('${it.blind_id}','motion',1)">1 = Artefato leve</button>
-            <button class="${s.motion===2?'sel':''}" onclick="setVal('${it.blind_id}','motion',2)">2 = Uso comercial</button>
+            <button class="${s.motion===0?'sel':''}" onclick="setVal('${it.blind_id}','motion',0,this)">0 = Quebrado, ou a ação não acontece</button>
+            <button class="${s.motion===1?'sel':''}" onclick="setVal('${it.blind_id}','motion',1,this)">1 = Acontece, com artefato leve ou incompleta</button>
+            <button class="${s.motion===2?'sel':''}" onclick="setVal('${it.blind_id}','motion',2,this)">2 = Completa, uso comercial</button>
           </div>
         </div>
         <div class="row">
-          <label>3. Enquadramento e câmera</label>
+          <label>3. Câmera conforme o prompt (se pede câmera fixa, ela fica fixa)</label>
           <div class="opts">
-            <button class="${s.camera===0?'sel':''}" onclick="setVal('${it.blind_id}','camera',0)">0 = Ignorou/inverteu</button>
-            <button class="${s.camera===1?'sel':''}" onclick="setVal('${it.blind_id}','camera',1)">1 = Parcial</button>
-            <button class="${s.camera===2?'sel':''}" onclick="setVal('${it.blind_id}','camera',2)">2 = Cumpriu</button>
+            <button class="${s.camera===0?'sel':''}" onclick="setVal('${it.blind_id}','camera',0,this)">0 = Ignorou/inverteu</button>
+            <button class="${s.camera===1?'sel':''}" onclick="setVal('${it.blind_id}','camera',1,this)">1 = Parcial</button>
+            <button class="${s.camera===2?'sel':''}" onclick="setVal('${it.blind_id}','camera',2,this)">2 = Cumpriu</button>
           </div>
         </div>
         <div class="row">
@@ -192,7 +207,7 @@ function render() {
       </div>`;
     root.appendChild(div);
   });
-  document.getElementById("prog").textContent = `Avaliados: ${done} / ${ITEMS.length} clipes (todos padronizados 1280×704 CBR 8 Mbps sem áudio/metadados)`;
+  progress();
 }
 function exportCSV() {
   const rows = [["blind_id","scene","subject_ok","motion","camera","notes"]];
@@ -213,11 +228,20 @@ render();
 """
 
 
+def key_file(study_dir: Path):
+    legacy = study_dir / "blind_eval" / ".sealed_key.json"  # v3 published its key inside the pack
+    return legacy if legacy.exists() else study_dir / "blind_key.json"
+
+
 def cmd_prepare(study_dir: Path, reuse_key: bool = False):
     prompts_cfg = json.loads((study_dir / "prompts.json").read_text(encoding="utf-8"))
     scene_prompts = {s["id"]: s["prompt"] for s in prompts_cfg["scenes"]}
     manifest_path = study_dir / "runs_manifest.json"
-    runs = json.loads(manifest_path.read_text(encoding="utf-8"))
+    runs = [r for r in json.loads(manifest_path.read_text(encoding="utf-8")) if r.get("phase", "main") == "main"]
+    key_path = key_file(study_dir)
+    if key_path.exists() != reuse_key:
+        raise SystemExit(f"{key_path} exists; pass --reuse-key to rebuild the same pack" if key_path.exists()
+                         else f"--reuse-key given but {key_path} does not exist")
 
     blind_dir = study_dir / "blind_eval"
     blind_dir.mkdir(parents=True, exist_ok=True)
@@ -252,22 +276,22 @@ def cmd_prepare(study_dir: Path, reuse_key: bool = False):
             w.writerows(audio_rows)
         print(f"Wrote {acsv} ({len(audio_rows)} audio clips)")
 
-    key_path = blind_dir / ".sealed_key.json"
     existing_by_label = {}
-    if reuse_key and key_path.exists():
+    if reuse_key:
         old_sealed = json.loads(key_path.read_text(encoding="utf-8"))
         existing_by_label = {v["label"]: (bid, idx_pos) for idx_pos, (bid, v) in enumerate(old_sealed.items())}
 
-    if existing_by_label:
+    if reuse_key:
+        if {e[0]["label"] for e in entries} != set(existing_by_label):
+            raise SystemExit("Clips on disk do not match the labels in the existing key")
         entries.sort(key=lambda x: existing_by_label[x[0]["label"]][1])
     else:
-        # Shuffle within each scene so scenes are grouped for side-by-side mental baseline while models/seeds are blind
+        # Not grouped by scene: consecutive clips of one scene invite telling models apart by look.
         rng.shuffle(entries)
-        entries.sort(key=lambda x: x[0]["scene"])
 
     sealed = {}
     ui_items = []
-    sizes = []
+    sizes, looks = [], set()
     for idx, (r, clip_path, info) in enumerate(entries, 1):
         if r["label"] in existing_by_label:
             blind_id = existing_by_label[r["label"]][0]
@@ -281,7 +305,9 @@ def cmd_prepare(study_dir: Path, reuse_key: bool = False):
         assert b_info["width"] == 1280 and b_info["height"] == 704, f"bad dims {b_info}"
         assert not b_info["has_audio"], f"audio leaked {dst}"
         assert not b_info["extra_tags"], f"tags leaked {b_info['extra_tags']}"
+        assert b_info["frames"] == 121, f"{dst}: {b_info['frames']} frames"
         sizes.append(b_info["size_bytes"])
+        looks.add(b_info["look"])
         sealed[blind_id] = {
             "label": r["label"],
             "model": r["model"],
@@ -299,11 +325,18 @@ def cmd_prepare(study_dir: Path, reuse_key: bool = False):
             "prompt": scene_prompts.get(r["scene"], ""),
         })
 
+    # 5% leaves room for the 1.7% spread that the CBR encode gave in v3.
+    if len(looks) > 1 or (sizes and max(sizes) > 1.05 * min(sizes)):
+        raise SystemExit(f"Blind clips are told apart by their files: {len(looks)} metadata variants, sizes {min(sizes)}..{max(sizes)}")
+
     key_path.write_text(json.dumps(sealed, indent=1) + "\n", encoding="utf-8")
-    os.chmod(key_path, 0o644)
+    os.chmod(key_path, 0o600)
+    digest = hashlib.sha256(key_path.read_bytes()).hexdigest()
+    (study_dir / "blind_key.sha256").write_text(digest + "\n", encoding="utf-8")
+    print(f"Key SHA-256 (commit blind_key.sha256 before rating starts): {digest}")
 
     (blind_dir / "review.html").write_text(
-        HTML_TEMPLATE.replace("__ITEMS_JSON__", json.dumps(ui_items)),
+        HTML_TEMPLATE.replace("__ITEMS_JSON__", json.dumps(ui_items)).replace("__STUDY_ID__", prompts_cfg["study_id"]),
         encoding="utf-8",
     )
     with open(blind_dir / "SCORECARD_TEMPLATE.csv", "w", newline="", encoding="utf-8") as f:
@@ -320,58 +353,64 @@ def cmd_prepare(study_dir: Path, reuse_key: bool = False):
         )
 
 
-def cmd_score(study_dir: Path, scorecard_path: Path):
-    sealed = json.loads((study_dir / "blind_eval" / ".sealed_key.json").read_text(encoding="utf-8"))
-    by_model = {}
-    unblinded_rows = []
-    with open(scorecard_path, encoding="utf-8") as f:
+ALLOWED = {"subject_ok": {0, 1}, "motion": {0, 1, 2}, "camera": {0, 1, 2}}
+
+
+def read_scorecard(path: Path, expected_ids):
+    """Return {blind_id: row}; raise on anything short of one valid row per clip."""
+    rows, problems = {}, []
+    with open(path, encoding="utf-8-sig", newline="") as f:
         for row in csv.DictReader(f):
-            bid = row["blind_id"].strip()
-            meta = sealed[bid]
-            subj = int(row["subject_ok"])
-            mot = int(row["motion"])
-            cam = int(row["camera"])
-            usable = int(subj == 1 and mot == 2)
-            acceptable_cam_ok = int(subj == 1 and mot >= 1 and cam >= 1)
-            rec = {
-                **meta,
-                "subject_ok": subj,
-                "motion": mot,
-                "camera": cam,
-                "usable": usable,
-                "acceptable_cam_ok": acceptable_cam_ok,
-                "notes": row.get("notes", ""),
-            }
-            unblinded_rows.append(rec)
-            by_model.setdefault(meta["model"], []).append(rec)
+            bid = (row.get("blind_id") or "").strip()
+            if bid not in expected_ids:
+                problems.append(f"unknown id {bid!r}")
+                continue
+            if bid in rows:
+                problems.append(f"duplicate id {bid}")
+            for field, allowed in ALLOWED.items():
+                value = (row.get(field) or "").strip()
+                if value not in {str(a) for a in allowed}:
+                    problems.append(f"{bid}: {field}={value!r}")
+            rows[bid] = row
+    problems += [f"missing id {b}" for b in expected_ids if b not in rows]
+    if problems:
+        raise SystemExit(f"Scorecard rejected, {len(problems)} problem(s): " + "; ".join(problems[:8]))
+    return rows
 
-    out_csv = study_dir / "blind_scores_unblinded.csv"
+
+def cmd_score(study_dir: Path, scorecard_path: Path, rater: str):
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", rater):
+        raise SystemExit("--rater must be letters, digits, _ or -")
+    out_csv = study_dir / f"blind_scores_{rater}.csv"
+    if out_csv.exists():
+        raise SystemExit(f"{out_csv} exists; scores are never overwritten")
+    sealed = json.loads(key_file(study_dir).read_text(encoding="utf-8"))
+    rows = read_scorecard(scorecard_path, sealed)
+    fields = ["blind_id", "label", "model", "scene", "seed", "regime", "wall_sec", "cost_usd",
+              "subject_ok", "motion", "camera", "notes"]
     with open(out_csv, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(unblinded_rows[0].keys()), lineterminator="\n")
+        w = csv.DictWriter(f, fieldnames=fields, lineterminator="\n", extrasaction="ignore")
         w.writeheader()
-        w.writerows(unblinded_rows)
-
-    print("model | clips | usable_rate | warm_new_prompt_cost | cost_per_usable_take")
-    for model, items in sorted(by_model.items()):
-        n = len(items)
-        u = sum(x["usable"] for x in items)
-        rate = u / n if n else 0.0
-        warm_p = [x["cost_usd"] for x in items if x["regime"] == "warm_new_prompt"]
-        ref_cost = (sum(warm_p) / len(warm_p)) if warm_p else (sum(x["cost_usd"] for x in items) / n)
-        cput = (ref_cost / rate) if rate > 0 else None
-        cput_str = f"${cput:.4f}" if cput is not None else "inf (0 usable)"
-        print(f"{model:20s} | {u}/{n} ({rate*100:5.1f}%) | ${ref_cost:.4f} | {cput_str}")
+        for bid, meta in sealed.items():
+            w.writerow({**meta, **{k: (rows[bid].get(k) or "").strip() for k in (*ALLOWED, "notes")}, "blind_id": bid})
+    print(f"Wrote {out_csv} ({len(rows)} clips). Next: python3 scripts/analyze_scores.py {study_dir} {out_csv}")
 
 
 def main():
-    sub = sys.argv[1]
-    study_dir = Path(sys.argv[2]).resolve()
-    if sub == "prepare":
-        cmd_prepare(study_dir, reuse_key=("--reuse-key" in sys.argv[3:]))
-    elif sub == "score":
-        cmd_score(study_dir, Path(sys.argv[3]).resolve())
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("prepare")
+    p.add_argument("study_dir", type=Path)
+    p.add_argument("--reuse-key", action="store_true")
+    p = sub.add_parser("score")
+    p.add_argument("study_dir", type=Path)
+    p.add_argument("scorecard", type=Path)
+    p.add_argument("--rater", required=True)
+    a = ap.parse_args()
+    if a.cmd == "prepare":
+        cmd_prepare(a.study_dir.resolve(), a.reuse_key)
     else:
-        raise SystemExit(__doc__)
+        cmd_score(a.study_dir.resolve(), a.scorecard.resolve(), a.rater)
 
 
 if __name__ == "__main__":
