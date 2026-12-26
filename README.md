@@ -171,7 +171,8 @@ cp -r skills/rtx5090-open-video ~/.gemini/config/skills/
 
 - **MiniMax H3 was not tested:** its weights have been open since August 2026, so this study does not say which
   open model is best today, only how these four compare. Its [license](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE)
-  excludes the EU, the UK, South Korea and the US, for the model and for its outputs. If it covers you, the
+  does not cover the EU, the UK, South Korea and the US, for the model or its outputs, unless MiniMax grants you a
+  separate one ([request form](https://platform.minimax.io/h3-license)). If you are covered, the
   [four prompts and three seeds](benchmarks/study-v3-2026-12-21/prompts.json) are there to run on it.
 - **Single human rater & T2V scope:** Study v3 blind ratings (`43/43` clips) were scored by one
   domain evaluator (the author, commercial photography/retouching); multi-rater inter-annotator
