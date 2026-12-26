@@ -190,10 +190,9 @@ cp -r skills/rtx5090-open-video ~/.gemini/config/skills/
   ([docs/reference/LICENSE-comfy-org](docs/reference/LICENSE-comfy-org)); model weights and
   generated video outputs remain subject to each model's upstream licence — see
   [NOTICE.md](NOTICE.md).
-- **Vast.ai referral & affiliation disclosure**: independent study self-funded by Marcelo
+- **Affiliation disclosure**: independent study self-funded by Marcelo
   Samoilenko (founder of [Infinity Retouch](https://infinityretouch.com/?utm_source=github&utm_medium=readme_footer&utm_campaign=rtx5090_video_study),
   [Winserv](https://winserv.com.br/?utm_source=github&utm_medium=readme_footer&utm_campaign=rtx5090_video_study),
   and [Sibele Costa](https://sibelecosta.com.br/?utm_source=github&utm_medium=readme_footer&utm_campaign=rtx5090_video_study)),
-  not sponsored or reviewed by Vast.ai or any model vendor. Signing up at
-  https://cloud.vast.ai/?ref_id=924684 grants the author a 3% Vast.ai credit referral bonus at no
-  extra cost to you — see [DISCLOSURE.md](DISCLOSURE.md).
+  not sponsored or reviewed by Vast.ai or any model vendor. No affiliate
+  links — see [DISCLOSURE.md](DISCLOSURE.md).

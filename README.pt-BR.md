@@ -187,10 +187,9 @@ cp -r skills/rtx5090-open-video ~/.gemini/config/skills/
 - **Templates upstream, modelos e clipes gerados**: templates/guias da Comfy-Org são MIT
   ([docs/reference/LICENSE-comfy-org](docs/reference/LICENSE-comfy-org)); pesos e vídeos gerados
   seguem a licença de cada modelo — veja [NOTICE.md](NOTICE.md).
-- **Disclosure de referral e afiliação**: estudo independente financiado por Marcelo Samoilenko
+- **Declaração de vínculos**: estudo independente financiado por Marcelo Samoilenko
   (fundador da [Winserv](https://winserv.com.br/?utm_source=github&utm_medium=readme_pt_footer&utm_campaign=rtx5090_video_study),
   da [Infinity Retouch](https://infinityretouch.com/?utm_source=github&utm_medium=readme_pt_footer&utm_campaign=rtx5090_video_study)
   e do estúdio [Sibele Costa](https://sibelecosta.com.br/?utm_source=github&utm_medium=readme_pt_footer&utm_campaign=rtx5090_video_study)),
-  sem patrocínio ou revisão da Vast.ai ou dos fabricantes dos modelos. Cadastros via
-  https://cloud.vast.ai/?ref_id=924684 rendem 3% em créditos Vast.ai ao autor sem custo extra para
-  você — veja [DISCLOSURE.md](DISCLOSURE.md).
+  sem patrocínio ou revisão da Vast.ai ou dos fabricantes dos modelos. Sem links de
+  afiliado — veja [DISCLOSURE.md](DISCLOSURE.md).
