@@ -4,7 +4,7 @@ Status: **draft, not run**. It is fixed by the commit that precedes the first pa
 change is listed at the end of this file with its date and reason.
 
 **Quality part on hold (2026-12-22).** No human rater is available and the AI raters tried so far failed
-[their calibration](ai-rater-calibration.md). Question 2 needs no rater and ran alone:
+[their calibration](ai-rater-calibration.md). On 2026-12-26 the author decided not to fund the quality run. Question 2 needs no rater and ran alone:
 [result](attention-ab-protocol.md).
 
 ## Questions
