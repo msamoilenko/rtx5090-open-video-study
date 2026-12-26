@@ -14,3 +14,12 @@ benchmarks/*/blind_eval/*.mp4
 benchmarks/*/blind_key.json
 benchmarks/*/orchestrator_daemon.log
 benchmarks/*/orchestrator.pid
+# MiniMax H3 outputs and results: the licence does not allow showing them everywhere. Keep them local.
+benchmarks/update-2026-12-h3/*
+!benchmarks/update-2026-12-h3/base/
+!benchmarks/update-2026-12-h3/prompts.json
+!benchmarks/update-2026-12-h3/checkpoints_sha256.json
+!benchmarks/update-2026-12-h3/host_preflight.json
+!benchmarks/update-2026-12-h3/results_ltx25.csv
+!benchmarks/update-2026-12-h3/ltx25_sessions.json
+receipts/state_update-2026-12-h3_*.json

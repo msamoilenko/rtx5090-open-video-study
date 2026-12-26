@@ -10,7 +10,7 @@ it does not redistribute model weights. Upstream references below were recorded 
 |---|---|---|
 | `scripts/` (original Python & shell scripts) | MIT | [LICENSE](LICENSE) |
 | Original prose, tables, CSV/JSON measurements, `receipts/`, contact-sheet layouts | CC BY 4.0 | [LICENSE-CC-BY-4.0](LICENSE-CC-BY-4.0) |
-| Upstream workflow templates (`benchmarks/night-2026-12-21/workflows/video_*.json`), `docs/reference/ui-to-api.md`, `docs/reference/comfy-org-benchmark-api/*.json` | MIT (Comfy Org) | [docs/reference/LICENSE-comfy-org](docs/reference/LICENSE-comfy-org) |
+| Upstream workflow templates (`benchmarks/night-2026-12-21/workflows/video_*.json`, `benchmarks/update-2026-12-h3/base/`), `docs/reference/ui-to-api.md`, `docs/reference/comfy-org-benchmark-api/*.json` | MIT (Comfy Org) | [docs/reference/LICENSE-comfy-org](docs/reference/LICENSE-comfy-org) |
 | Generated clips (`benchmarks/*/*.mp4`, `benchmarks/*/clips/*.mp4`) and extracted frames (`benchmarks/*/contactsheets/`) | Research outputs — compilation/annotations CC BY 4.0; model output terms below apply | This file |
 
 ## Third-party components used in the experiments

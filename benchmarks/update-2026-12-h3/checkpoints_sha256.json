@@ -1,0 +1,52 @@
+[
+ {
+  "relpath": "diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+  "size_bytes": 21504034224,
+  "sha256": "c4279eeff115cbeaca494bd2183e7d768c38fe85a184dc6afbb7159157c44334"
+ },
+ {
+  "relpath": "latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
+  "size_bytes": 995778752,
+  "sha256": "eb5a71fe4068ee87ccdb1c3aa635e547ca76bd2d30ae20ae889f2c325c0677e8"
+ },
+ {
+  "relpath": "text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors",
+  "size_bytes": 15372971786,
+  "sha256": "09a89e084de1a149c3de60cfe9dfd3e5161967eb09eea39e806fcdeffdd568de"
+ },
+ {
+  "relpath": "vae/ltx-2.5-audio-vae-bf16.safetensors",
+  "size_bytes": 364866540,
+  "sha256": "c52733d37f6a7fb7949c3dc0fb468c6cb2169e4d836983a73babb9f0d54837a5"
+ },
+ {
+  "relpath": "vae/ltx-2.5-video-vae-bf16.safetensors",
+  "size_bytes": 1472223346,
+  "sha256": "847e14ca7f3355debca0cea4eaa24ac0fbcdf0061da054ac89ca638a869ddba3"
+ },
+ {
+  "relpath": "diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+  "size_bytes": 20970379616,
+  "sha256": "e889202c41dafb67b10d67b97f0d8541508036a6090af23425a5c2615d03c47a"
+ },
+ {
+  "relpath": "loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+  "size_bytes": 1956193000,
+  "sha256": "2339acdf19bfe123f46b971ea35d367a84adb85de43627e1eceafa5a5b2b111e"
+ },
+ {
+  "relpath": "text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+  "size_bytes": 15687142551,
+  "sha256": "35a88d51044231fe332301d7a62aa81e3f2cba62febeb446e2c1e3e0ef76f2c6"
+ },
+ {
+  "relpath": "vae/minimax_h3_audio_vae_fp32.safetensors",
+  "size_bytes": 605254808,
+  "sha256": "8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48"
+ },
+ {
+  "relpath": "vae/minimax_h3_video_vae_int8_convrot.safetensors",
+  "size_bytes": 2811065184,
+  "sha256": "52a2c8c73583c86e4f41cdcce3a6ad0ea562987bc0bf3d60a0cef5f5c8e60c0e"
+ }
+]

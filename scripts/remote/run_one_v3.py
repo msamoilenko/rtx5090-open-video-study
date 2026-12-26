@@ -210,7 +210,7 @@ def categorize_node_times(wf, node_durations):
         ct = (wf.get(nid) or {}).get("class_type", "Unknown")
         detailed[f"{nid}:{ct}"] = dur
         ctl = ct.lower()
-        if "clip" in ctl:
+        if "clip" in ctl or ctl == "minimaxh3imagetovideo":  # the H3 node encodes the prompt itself
             buckets["text_encoder_sec"] += dur
         elif "sampler" in ctl:
             buckets["sampler_sec"] += dur

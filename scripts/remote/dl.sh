@@ -49,6 +49,14 @@ chain_hy() {
   dl "$H/text_encoders/byt5_small_glyphxl_fp16.safetensors" "$M/text_encoders/byt5_small_glyphxl_fp16.safetensors"
   dl "$H/vae/hunyuanvideo15_vae_fp16.safetensors" "$M/vae/hunyuanvideo15_vae_fp16.safetensors"
 }
+chain_h3() {
+  local B=https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main f
+  for f in diffusion_models/minimax_h3_fl2va_pruned_int8_convrot text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq \
+           vae/minimax_h3_video_vae_int8_convrot vae/minimax_h3_audio_vae_fp32 \
+           loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16; do
+    dl "$B/$f.safetensors" "$M/$f.safetensors"
+  done
+}
 chain_ltx() {
   if [ "${LTX_CONFIRM_LICENSE:-0}" != "1" ]; then
     echo "SKIP LTX-2.5: accept the LTX-2.x Community License at https://huggingface.co/Lightricks/LTX-2.5 and set LTX_CONFIRM_LICENSE=1"
@@ -69,6 +77,7 @@ case "$WANT" in *" wan5b "*) chain_wan5 > /root/bench/dl_wan5.log 2>&1 & ;; esac
 case "$WANT" in *" wan14b_lightning "*) chain_wan14 > /root/bench/dl_wan14.log 2>&1 & ;; esac
 case "$WANT" in *" hunyuan15 "*) chain_hy > /root/bench/dl_hy.log 2>&1 & ;; esac
 case "$WANT" in *" ltx25 "*) chain_ltx > /root/bench/dl_ltx.log 2>&1 & ;; esac
+case "$WANT" in *" minimax_h3"*) chain_h3 > /root/bench/dl_h3.log 2>&1 & ;; esac
 wait
 echo "$(date -u +%T) ALL_DONE" > /root/bench/dl_DONE
 [ ! -s /root/bench/dl_FAILED ]

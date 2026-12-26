@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Judge for yourself</title>
+<meta name="description" content="Two AI video clips from the same prompt. Pick one, then see the model and what each clip cost.">
+<style>
+:root{--bg:#FAFAF9;--surface:#FFF;--text:#191919;--muted:#575754;--border:#858582;--focus:#175CD3;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#141414;--surface:#202020;--text:#F5F5F4;--muted:#B8B8B5;--border:#828280;--focus:#8AB4FF}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/24px system-ui,sans-serif}
+main{max-width:1280px;margin:0 auto;padding:32px}
+h1{font-size:32px;line-height:38px;font-weight:600;margin:0 0 4px}
+p{margin:0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0 16px}
+figure{margin:0;min-width:0}
+.label{font-size:14px;line-height:20px;color:var(--muted);margin-bottom:4px}
+video{display:block;width:100%;aspect-ratio:20/11;background:#000}
+figcaption{min-height:56px;padding-top:8px;font-size:20px;line-height:26px;font-variant-numeric:tabular-nums}
+figcaption small{display:block;font-size:14px;line-height:20px;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;margin-bottom:16px;min-height:44px}
+button{font:inherit;min-height:44px;padding:8px 16px;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:4px;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+h1:focus{outline:0}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+details{margin-top:8px;color:var(--muted)}summary{cursor:pointer;padding:10px 0}
+footer{margin-top:24px;padding-top:16px;border-top:1px solid var(--border);font-size:14px;line-height:20px;color:var(--muted)}
+a{color:inherit}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:759px){main{padding:16px}h1{font-size:26px;line-height:32px}.pair{grid-template-columns:1fr;gap:12px;margin-top:16px}figcaption:empty{min-height:0;padding:0}}
+</style>
+<main>
+<h1 tabindex="-1">Judge for yourself</h1>
+<p>Same prompt, two five-second clips. Which do you prefer?</p>
+<div class="pair">
+<figure><div class="label">A</div><video muted playsinline preload="auto" aria-label="Clip A"></video><figcaption></figcaption></figure>
+<figure><div class="label">B</div><video muted playsinline preload="auto" aria-label="Clip B"></video><figcaption></figcaption></figure>
+</div>
+<div class="row"><button id="play" disabled>Play both</button><button id="restart" disabled>Restart</button></div>
+<div class="row" id="choices"><button data-c="Prefer A">Prefer A</button><button data-c="No preference">No preference</button><button data-c="Prefer B">Prefer B</button></div>
+<div class="row" id="after" hidden><span id="choice"></span><button id="next">Next pair</button></div>
+<p id="live" class="sr" role="status"></p>
+<details><summary>Prompt</summary><p id="prompt"></p></details>
+<footer>Cost is the GPU and disk rental for one clip once the machine is ready (RTX 5090 at US$ 0.646 per hour, December 2026).
+It excludes setup, downloads and idle time. Clips play without sound. No votes or personal data are collected.
+<a href="https://github.com/msamoilenko/rtx5090-open-video-study">Method and all clips</a>.</footer>
+</main>
+<script>
+// Costs: warm_new_prompt mean in benchmarks/study-v3-2026-12-21/results.csv. Checked by tests/test_study_tools.py.
+const MODELS = {
+  ltx25: ["LTX-2.5", 0.0047, 26],
+  wan14b_lightning: ["Wan 2.2 14B + Lightning", 0.0271, 151],
+  wan5b: ["Wan 2.2 5B", 0.0199, 111],
+};
+const SEEDS = [42, 1234, 2026];
+const PROMPTS = {
+ "s1_portrait": "One continuous 5-second shot. Exactly one person in frame: a close-up portrait of a 30-year-old woman with freckles and wavy chestnut hair outdoors at golden hour, wearing a linen shirt. She looks straight into the 85 mm lens, blinks naturally, turns her head slightly toward the warm rim light, and gives a subtle genuine smile as a gentle breeze moves strands of hair across her cheek. Soft bokeh foliage background, natural skin pores, no heavy makeup, no cuts, no text, no other people. Sound: soft evening breeze, rustling leaves, distant birds.",
+ "s2_hands": "One continuous 5-second shot. Exactly one person in frame: medium close-up of a barista with rolled-up sleeves standing behind a wooden counter in a sunlit cafe. With both hands clearly visible, he lifts a ceramic mug of hot coffee from a saucer, brings it toward his chest while thin steam rises from the cup, and sets it gently back down on the saucer. Crisp focus on hands and fingers, natural five-finger anatomy, warm morning window light, 50 mm lens, no cuts, no text, no other people. Sound: ceramic cup clinking softly on saucer, quiet cafe ambience.",
+ "s3_walk": "One continuous 5-second shot. Exactly one person in frame: full-body wide shot from head to shoes of a young woman in a yellow summer dress walking barefoot from left to right along wet sand at a sunny tropical shoreline. Gentle turquoise waves wash around her ankles as the camera tracks laterally beside her at walking speed, keeping her full body and footprints in frame with palm trees passing in the background. Bright midday sunlight, 35 mm lens, natural gait, no cuts, no text, no other people. Sound: gentle ocean waves on wet sand, seagulls, light coastal wind.",
+ "s4_night": "One continuous 5-second shot. Exactly one person in frame: medium shot of a man in a dark trench coat holding a transparent umbrella on a rainy neon-lit city sidewalk at night. He walks slowly toward the camera past glowing red and cyan shop signs reflected on wet asphalt puddles, pauses under a streetlight, and looks up as raindrops hit the clear umbrella canopy. Shallow depth of field, realistic skin tones under mixed neon light, 35 mm lens, no cuts, no text, no other people. Sound: steady rain tapping on umbrella plastic, wet footsteps, distant city traffic."
+};
+const $ = s => document.querySelector(s), vids = [...document.querySelectorAll("video")], caps = [...document.querySelectorAll("figcaption")];
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const keys = Object.keys(MODELS);
+// Each clip appears once per round, so a revealed clip never comes back: one pairing per scene and seed.
+function round() {
+  const out = [];
+  for (const scene in PROMPTS) {
+    const left_out = shuffle([...keys]);
+    SEEDS.forEach((seed, i) => out.push({ scene, seed, models: shuffle(keys.filter(k => k !== left_out[i])) }));
+  }
+  return shuffle(out);
+}
+let queue = [], pair, wanted = false;
+
+function setPlaying(on) {
+  wanted = on;
+  $("#play").textContent = on ? "Pause both" : "Play both";
+  vids.forEach(v => on ? v.play().catch(() => {}) : v.pause());
+}
+function restart() { vids.forEach(v => v.currentTime = 0); setPlaying(true); }
+function ready() {
+  const ok = vids.every(v => v.readyState >= 3);
+  $("#play").disabled = $("#restart").disabled = !ok;
+}
+function next() {
+  if (!queue.length) queue = round();
+  pair = queue.pop();
+  setPlaying(false);
+  caps.forEach(c => c.textContent = "");
+  $("#live").textContent = "";
+  $("#prompt").textContent = PROMPTS[pair.scene];
+  $("#choices").hidden = false; $("#after").hidden = true;
+  vids.forEach((v, i) => { v.src = `../../benchmarks/study-v3-2026-12-21/clips/v3_${pair.models[i]}_${pair.scene}_s${pair.seed}_00001_.mp4`; });
+  ready();
+}
+vids.forEach(v => {
+  v.oncanplay = ready;
+  v.onerror = () => { $("#choices").hidden = true; $("#after").hidden = false; $("#choice").textContent = $("#live").textContent = "A clip did not load."; };
+  v.onended = () => { if (!wanted) return; still.matches ? setPlaying(false) : restart(); };
+});
+$("#play").onclick = () => vids.some(v => v.ended) ? restart() : setPlaying(!wanted);
+$("#restart").onclick = restart;
+$("#next").onclick = () => { next(); $("h1").focus({ preventScroll: true }); };
+$("#choices").onclick = e => {
+  const c = e.target.dataset.c;
+  if (!c) return;
+  const said = pair.models.map((m, i) => {
+    const [name, usd, sec] = MODELS[m];
+    caps[i].textContent = name;
+    caps[i].append(Object.assign(document.createElement("small"), { textContent: `US$ ${usd.toFixed(4)} per clip, ${sec} s on the GPU` }));
+    return `${"AB"[i]}: ${name}, US$ ${usd.toFixed(4)} per clip.`;
+  });
+  $("#choice").textContent = `Your choice: ${c.replace("Prefer ", "")}`;
+  $("#choices").hidden = true; $("#after").hidden = false;
+  $("#live").textContent = said.join(" ");
+  $("#next").textContent = queue.length ? "Next pair" : "Start again (clips may repeat)";
+  $("#next").focus({ preventScroll: true });
+};
+next();
+</script>
+</html>

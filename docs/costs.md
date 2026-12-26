@@ -1,20 +1,68 @@
-# Costs — Rented RTX 5090 (Vast.ai) vs Commercial Video APIs & Subscriptions
+# Costs: rented RTX 5090 and paid video APIs
 
-All figures are in USD from **2026-12-21 / 2026-12-22**. Marketplace GPU rates and commercial API
-plans change frequently; verify live pricing directly with each provider before budgeting.
+Amounts in US dollars. Last updated 2026-12-26. GPU offers change by the hour and API prices without notice: open the
+links before budgeting.
 
-This analysis reports three distinct cost layers side-by-side so comparisons against commercial
-APIs stay symmetric:
-1. **Marginal warm GPU+disk cost per generated clip** (`T_warm_prompt × hourly_rate`, relevant
-   only inside a multi-hour batch session after setup/downloads are amortised);
-2. **All-in session cost per generated clip** (total Vast.ai account deduction including 118 GB
-   model downloads, boot, pre-flight screening, and retries);
-3. **Cost per commercial-usable take** (`cost_per_clip / blind_commercial_approval_rate` from
-   Study v3's 43/43 blind motion evaluation — the number that actually matters in production).
+## 1. A 10-minute video
+
+600 seconds = 120 clips of 5 seconds. Generation only.
+
+**Rented RTX 5090 with LTX-2.5.** Two real sessions, everything the machine was billed for:
+
+| | December (`67315744`) | 2026-12-26 (`68182909`) |
+|---|---:|---:|
+| Price per hour, GPU and disk | US\$ 0.646 | US\$ 0.897 |
+| From rental to first clip | 22.9 min, 118 GB downloaded | 4.6 min, 82 GB downloaded |
+| Cost of that start, traffic included | US\$ 0.55 | US\$ 0.07 |
+| Machine time per LTX-2.5 clip, gaps included | 39.4 s | 22.8 s |
+| 120 clips | US\$ 1.40 | US\$ 0.75 |
+| 240 clips (2 tries) | US\$ 2.25 | US\$ 1.43 |
+| 360 clips (3 tries) | US\$ 3.10 | US\$ 2.12 |
+
+These are projections from the 12 LTX-2.5 clips of each session ([times](../benchmarks/update-2026-12-h3/ltx25_sessions.json)),
+not 10-minute productions. The machine is billed between clips too, while files are copied and checked, so the time here
+is longer than the generation time in the README. Both sessions downloaded other models as well. Rejected hosts and
+failed sessions cost extra: in December, screening hosts and hashing the weights cost another US\$ 0.87.
+
+**Paid APIs.** List price per second of video, 720p class, read at the source on 2026-12-26:
+
+| Service | Per second | 5 s clip | 10 min, 1 try | 2 tries | 3 tries |
+|---|---:|---:|---:|---:|---:|
+| [Gemini Omni 1.2 Flash](https://ai.google.dev/gemini-api/docs/pricing), 720p | about US\$ 0.07 | US\$ 0.35 | US\$ 42 | US\$ 84 | US\$ 126 |
+| [Muse Video 2](https://dev.meta.ai/docs/pricing), 720p with audio | US\$ 0.08 | US\$ 0.40 | US\$ 48 | US\$ 96 | US\$ 144 |
+| [Kling 3 Standard on fal](https://fal.ai/models/fal-ai/kling-video/v3/standard/text-to-video), no audio | US\$ 0.084 | US\$ 0.42 | US\$ 50 | US\$ 101 | US\$ 151 |
+| the same, with audio | US\$ 0.126 | US\$ 0.63 | US\$ 76 | US\$ 151 | US\$ 227 |
+| [Kling 3 Pro on fal](https://fal.ai/models/fal-ai/kling-video/v3/pro/text-to-video), with audio | US\$ 0.168 | US\$ 0.84 | US\$ 101 | US\$ 202 | US\$ 302 |
+
+- **Billed here:** only Muse Video 2, four clips of 5 seconds, US\$ 1.60 on the account's usage page. Equal to the list price.
+- The pages for Kling do not state the resolution. The Gemini page describes the model as having native audio and does
+  not say whether audio is priced apart.
+- Minimum top-ups, taxes, free credits and monthly plans are not included. Quality was not compared.
+
+**When does renting pay off?** At US\$ 0.35 or more per API clip, the start of either session (US\$ 0.07 and 0.55) is
+covered by the second clip. That counts dollars only. Setting up and watching a machine takes someone's time, and for a
+handful of clips that time may cost more than the API.
+
+## 2. Rental ledger
+
+The December studies cost **US\$ 7.57** for 76 clips, itemised at the end of this page. The 2026-12-26 session also ran a
+model whose licence does not allow publishing results, so only its LTX-2.5 part is reported.
+
+## 3. How to estimate your own job
+
+```text
+total = hourly_rate × (setup_hours + clips × tries × seconds_per_clip / 3600) + download_gb × net_rate
+```
+
+`tries` is the number that matters, and nobody can give it to you: generate a few clips of your own scene first.
 
 ---
 
-## 1. Complete Vast.ai expenditure ledger (76 clips across v1, v2, v3 and the attention A/B)
+# December 2026, as first published
+
+The usable-take rates below come from one rater, the author, and are kept as history.
+
+## Complete Vast.ai expenditure ledger (76 clips across v1, v2, v3 and the attention A/B)
 
 | Phase / Round | Contracts | Clips | Pure GPU+disk generation | Actual Vast account spend | Notes |
 |---|---:|---:|---:|---:|---|
@@ -41,9 +89,7 @@ APIs stay symmetric:
   `net_spent_usd: 1.0142` right after teardown. The balance settled at `US$ 4.2933` when read again
   later (`5.3644 → 4.2933 = US$ 1.0712`, `US$ 0.0569` above the snapshot), with no instances left.
 
----
-
-## 2. Cost per clip vs Cost per Commercial-Usable Take (Study v3, `--use-sage-attention`, US\$ 0.646/h)
+## Cost per clip vs Cost per Commercial-Usable Take (Study v3, `--use-sage-attention`, US\$ 0.646/h)
 
 From Study v3's **43/43 blind motion evaluation** ([docs/study-v3-2026-12-22.md](study-v3-2026-12-22.md)):
 
@@ -63,38 +109,3 @@ costs US\$ 0.109 with `Wan 14B + Lightning` and US\$ 0.239 with `Hunyuan 1.5`. L
   vs LTX-2.5; and cost US\$ 0.080 even per camera-valid minor-artefact clip), whereas `LTX-2.5`
   cost **US\$ 0.0052 per commercial take** (and **~US\$ 0.03–0.05 per commercial take all-in**
   even if you rent a machine just to download LTX-2.5's ~39 GB weights and generate 20 clips).
-
----
-
-## 3. Commercial API & subscription ballpark (unverified reference ranges, Dec 2026)
-
-*Commercial pricing tiers, credit multipliers, and audio/resolution surcharges were not
-billing-tested in this study. Check the linked vendor pricing pages directly before deciding.*
-
-| Commercial option | Official pricing / plan page | Typical ballpark per 5 s / 720p clip |
-|---|---|---:|
-| Google Veo (Gemini API / Google AI plans) | https://ai.google.dev/gemini-api/docs/pricing · https://one.google.com/about/plans | ~US\$ 0.20 – 2.00 (fast vs full + audio tiers / monthly credit bundles) |
-| Runway (API & Standard plan) | https://dev.runwayml.com/ · https://runwayml.com/pricing | ~US\$ 0.50 – 1.50 depending on model tier and credit utilisation |
-| Kling AI (API / web plans) | https://klingai.com/ | ~US\$ 0.50 – 1.00 |
-| OpenAI Sora (ChatGPT Plus / Pro plans) | https://openai.com/chatgpt/pricing/ | Bundled into US\$ 20 / US\$ 200 monthly subscription quotas |
-
-## 4. Practical decision rule
-
-```text
-all_in_cost_per_usable_take = (hourly_rate × instance_hours + download_gb × net_rate)
-                              / (clips_generated × usable_approval_rate)
-                            + operator_setup_time_cost
-```
-
-- **Need < 15–20 clips/month, zero DevOps, 1080p+, or complex dialogue/lip-sync:** pay for a
-  **US\$ 15–20 subscription or commercial API**. Setup time and 39–118 GB checkpoint downloads
-  outweigh GPU savings on tiny one-off jobs.
-- **Batch exploration, 30–500+ clips/session, open-weights privacy/control, or rapid pre-vis
-  with native ambient audio:** **LTX-2.5 on a rented >= 575 W RTX 5090** delivered commercial-grade
-  720p takes at **US\$ 0.005 marginal (and < US\$ 0.04 all-in at 25+ clips)**. No multiple
-  against commercial APIs is claimed: the prices in section 3 were not verified, and the usable-take
-  rate of those services was not measured.
-- **Close-up / medium shots under Apache-2.0 licensing:** **Wan 2.2 A14B + 4-step Lightning**
-  with `--use-sage-attention` delivers **US\$ 0.065 per commercial take** averaged over all four scenes
-  (US\$ 0.109 on the strict count), and passed 5/6 portrait/hand shots in the blind rating,
-  with zero commercial revenue-cap clauses (unlike community licences on LTX-2.x and Hunyuan).

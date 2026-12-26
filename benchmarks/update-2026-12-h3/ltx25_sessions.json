@@ -1,0 +1,45 @@
+{
+ "what": "Machine time billed for the 12 LTX-2.5 clips of each session, from the orchestrator logs. usd_for_clips = setup + n x machine_sec_per_clip.",
+ "sessions": [
+  {
+   "date": "2026-12-22",
+   "rented_utc": "11:40:18",
+   "first_clip_started_utc": "12:03:12",
+   "first_clip_done_utc": "12:04:33",
+   "last_clip_done_utc": "12:11:46",
+   "clips": 12,
+   "instance": 67315744,
+   "usd_per_hour": 0.64606,
+   "download_gb": 118.15,
+   "download_usd": 0.3077,
+   "setup_min": 22.9,
+   "machine_sec_per_clip": 39.4,
+   "setup_usd": 0.55,
+   "usd_for_clips": {
+    "120": 1.4,
+    "240": 2.25,
+    "360": 3.1
+   }
+  },
+  {
+   "date": "2026-12-26",
+   "rented_utc": "19:30:14",
+   "first_clip_started_utc": "19:34:49",
+   "first_clip_done_utc": "19:35:32",
+   "last_clip_done_utc": "19:39:43",
+   "clips": 12,
+   "instance": 68182909,
+   "usd_per_hour": 0.89737,
+   "download_gb": 81.74,
+   "download_usd": 0.0011,
+   "setup_min": 4.6,
+   "machine_sec_per_clip": 22.8,
+   "setup_usd": 0.07,
+   "usd_for_clips": {
+    "120": 0.75,
+    "240": 1.43,
+    "360": 2.12
+   }
+  }
+ ]
+}

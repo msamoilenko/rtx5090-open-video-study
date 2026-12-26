@@ -1,9 +1,11 @@
 """Offline tests: python3 -m unittest discover -s tests. No network, no Vast account, no GPU."""
 import contextlib
+import csv
 import http.client
 import io
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -324,7 +326,7 @@ class FullFlow(unittest.TestCase):
         handlers = {s: signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT)}
         with mock.patch.multiple(rs, vast_call=v.call, ssh_cmd=v.ssh, scp_to=mock.Mock(), fetch_run=v.fetch,
                                  spawn_local_watchdog=v.watchdog, RECEIPTS_DIR=tmp / "receipts",
-                                 verify_clip_sanity=lambda p: (True, "ok"), log=mock.Mock(), STUDY_DIR=tmp), \
+                                 verify_clip_sanity=lambda p, *_: (True, "ok"), log=mock.Mock(), STUDY_DIR=tmp), \
                 mock.patch.object(rs.time, "sleep"), mock.patch.object(rs.subprocess, "run") as v.run, \
                 mock.patch.object(sys, "argv", ["x", "--study-dir", str(tmp), "--max-usd", "3"]), \
                 mock.patch.dict("os.environ", {"LTX_CONFIRM_LICENSE": "1", "VAST_API_KEY": "k"}):
@@ -767,6 +769,106 @@ class PublishedNumbers(unittest.TestCase):
         self.assertIsNone(an.kappa([1, 1], [1, 1]))
         self.assertEqual(an.kappa([1, 0, 1, 0], [1, 0, 1, 0]), 1.0)
         self.assertEqual(an.kappa([1, 1, 0, 0], [1, 0, 1, 0]), 0.0)
+
+
+class H3Update(unittest.TestCase):
+    STUDY = ROOT / "benchmarks" / "update-2026-12-h3"
+
+    def setUp(self):
+        self.cfg = json.loads((self.STUDY / "prompts.json").read_text())
+        self.plan = rs.build_schedule(self.cfg)
+
+    def graph(self, key):
+        base = next(m["base_wf"] for m in rs.MODELS if m["key"] == key)
+        return rs.build_workflow(key, rs.BASE_WF_DIR / base, "a prompt", 42, "lbl")
+
+    def test_same_prompts_and_seeds_as_v3_for_every_model(self):
+        v3 = json.loads((ROOT / "benchmarks/study-v3-2026-12-21/prompts.json").read_text())
+        want = {(s["id"], sd, s["prompt"]) for s in v3["scenes"] for sd in v3["seeds"]}
+        self.assertEqual({(s["id"], s["seed"], s["prompt"]) for s in self.cfg["scenes"]}, want)
+        for mk in ("ltx25", "minimax_h3_turbo", "minimax_h3"):
+            self.assertEqual(sorted((x["scene"], x["seed"]) for x in self.plan if x["model"] == mk),
+                             sorted(w[:2] for w in want))
+        self.assertEqual(len({x["label"] for x in self.plan}), 36)
+        self.assertEqual({x["attention"] for x in self.plan}, {"sage"})
+
+    def test_graphs_match_the_comfyui_version_we_rent(self):
+        info = json.loads((ROOT / "docs/reference/object_info_comfyui_v0.49.0.json").read_text())
+        for key, steps, model in (("minimax_h3", 20, "140:127"), ("minimax_h3_turbo", 8, "140:134")):
+            g = self.graph(key)
+            self.assertEqual(g["140:124"]["inputs"]["steps"], steps)
+            self.assertEqual({g[n]["inputs"]["model"][0] for n in ("140:124", "140:126")}, {model})
+            self.assertEqual((g["140:131"]["inputs"]["prompt"], g["140:129"]["inputs"]["noise_seed"]), ("a prompt", 42))
+            for nid, node in g.items():
+                spec = info[node["class_type"]]["input"]
+                known = {**spec.get("required", {}), **spec.get("optional", {})}
+                self.assertLessEqual(set(node["inputs"]), set(known), nid)
+                self.assertLessEqual(set(spec.get("required", {})), set(node["inputs"]), nid)
+                for name, v in node["inputs"].items():
+                    if isinstance(v, list):
+                        self.assertIn(v[0], g, f"{nid}.{name} points at a removed node")
+
+    def test_excluded_countries(self):
+        out = rs.excluded_countries(["ltx25", "minimax_h3"])
+        for cc in ("US", "PR", "DE", "FR", "GB", "KR", "CN"):
+            self.assertIn(cc, out)
+        for cc in ("CA", "NO", "BR"):
+            self.assertNotIn(cc, out)
+        self.assertEqual(rs.excluded_countries(["ltx25"]), {"CN"})
+
+    def test_offers_without_a_country_are_refused_for_h3(self):
+        def offer(i, geo):
+            return {"id": i, "geolocation": geo, "driver_version": "595.1", "cpu_name": "AMD", "dph_total": 0.6,
+                    "storage_cost": 0.1, "inet_down_cost": 0.0, "inet_up_cost": 0.0}
+        answer = {"offers": [offer(1, "Alberta, CA"), offer(2, "Ohio, US"), offer(3, None), offer(4, "Puerto Rico, PR"),
+                             offer(5, "Ohio, USA"), offer(6, "Ohio, United States"), offer(7, "Ohio, ??")]}
+        with mock.patch.object(rs, "vast_call", return_value=(200, answer)):
+            got = rs.pick_offers("t", 3.0, 80, 1.0, rs.excluded_countries(["minimax_h3"]))
+        self.assertEqual([r[3]["id"] for r in got], [1])
+
+
+class LivingGuide(unittest.TestCase):
+    """The judge page and the headline table repeat numbers that live in CSVs."""
+
+    def mean_cost(self, path, model):
+        with open(ROOT / path, encoding="utf-8") as f:
+            v = [float(r["cost_usd"]) for r in csv.DictReader(f) if r["model"] == model and r["regime"] == "warm_new_prompt"]
+        return round(sum(v) / len(v), 4)
+
+    def test_judge_page_costs_and_clips(self):
+        page = (ROOT / "docs/judge/index.html").read_text()
+        shown = dict(re.findall(r'^  (\w+): \["[^"]+", ([\d.]+),', page, re.M))
+        self.assertEqual(set(shown), {"ltx25", "wan14b_lightning", "wan5b"})
+        for m, usd in shown.items():
+            self.assertEqual(float(usd), self.mean_cost("benchmarks/study-v3-2026-12-21/results.csv", m), m)
+            for scene in ("s1_portrait", "s2_hands", "s3_walk", "s4_night"):
+                for seed in (42, 1234, 2026):
+                    self.assertTrue((ROOT / f"benchmarks/study-v3-2026-12-21/clips/v3_{m}_{scene}_s{seed}_00001_.mp4").exists())
+
+    def test_ten_minute_table(self):
+        self.assertEqual(self.mean_cost("benchmarks/update-2026-12-h3/results_ltx25.csv", "ltx25"), 0.0041)
+        costs = (ROOT / "docs/costs.md").read_text()
+        a, b = json.loads((ROOT / "benchmarks/update-2026-12-h3/ltx25_sessions.json").read_text())["sessions"]
+        rows = [("120 clips", "120"), ("240 clips (2 tries)", "240"), ("360 clips (3 tries)", "360")]
+        for label, n in rows:
+            for s in (a, b):
+                usd = (s["setup_min"] / 60 + int(n) * s["machine_sec_per_clip"] / 3600) * s["usd_per_hour"] + s["download_usd"]
+                self.assertAlmostEqual(s["usd_for_clips"][n], usd, delta=0.006)
+            lo, hi = b["usd_for_clips"][n], a["usd_for_clips"][n]
+            self.assertIn(f"| {label} | US\\$ {hi:.2f} | US\\$ {lo:.2f} |", costs)
+            self.assertIn(f"US\\$ {lo:.2f} – {hi:.2f}", (ROOT / "README.md").read_text())
+            self.assertIn(f"US\\$ {lo:.2f} a {hi:.2f}".replace(".", ","), (ROOT / "README.pt-BR.md").read_text())
+        for rate in (0.07, 0.08, 0.084, 0.126, 0.168):
+            self.assertIn(" | ".join(f"US\\$ {rate * 600 * n:.0f}" for n in (1, 2, 3)), costs)
+
+    def test_h3_results_cannot_be_committed(self):
+        out = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "benchmarks/update-2026-12-h3", "receipts"],
+                             cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+        d = "benchmarks/update-2026-12-h3/"
+        self.assertEqual({n for n in out if n.startswith(d) or "update-2026-12-h3" in n}, {d + n for n in (
+            "base/minimax_h3_t2v.json", "prompts.json", "checkpoints_sha256.json", "host_preflight.json",
+            "results_ltx25.csv", "ltx25_sessions.json")})
+        self.assertNotIn("minimax", (ROOT / d / "results_ltx25.csv").read_text())
 
 
 if __name__ == "__main__":

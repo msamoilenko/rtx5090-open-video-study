@@ -1,44 +1,54 @@
 ---
 name: rtx5090-open-video
 description: >-
-  Choose and run open-weights 720p text-to-video models (LTX-2.5 with native stereo audio,
-  Wan 2.2 A14B + 4-step Lightning, HunyuanVideo 1.5) in ComfyUI on a rented single RTX 5090
-  (Vast.ai), using measured times, costs and pass rates. Renting costs real money: ask the user
-  before creating an instance. Use when automating or planning cloud GPU text-to-video batches, selecting
-  open video models by cost per usable take, screening RTX 5090 hosts for hidden TDP caps, or
-  running blind motion QA.
+  Estimate what AI video costs before spending, choose between a rented RTX 5090 and a paid API, and run
+  open-weights 720p text-to-video models (LTX-2.5 with audio, Wan 2.2) in ComfyUI on Vast.ai, using measured
+  times, VRAM and dollars per clip. Renting and paid APIs cost real money: ask the user before spending.
+  Use when someone asks how much an AI video costs, plans a cloud GPU text-to-video batch, compares a rental
+  with a video API, or screens RTX 5090 hosts for hidden power caps.
 ---
 
-# Open-Weights Text-to-Video on a Rented RTX 5090
+# AI video: what it costs, and how to run it on a rented RTX 5090
 
-Empirical runbook derived from the 60-clip controlled field study and 43/43 blind motion evaluation
-in [`msamoilenko/rtx5090-open-video-study`](https://github.com/msamoilenko/rtx5090-open-video-study)
-([full Study v3 report](https://github.com/msamoilenko/rtx5090-open-video-study/blob/main/docs/study-v3-2026-12-22.md)).
+Based on the measurements in [`msamoilenko/rtx5090-open-video-study`](https://github.com/msamoilenko/rtx5090-open-video-study)
+([costs](https://github.com/msamoilenko/rtx5090-open-video-study/blob/main/docs/costs.md), last updated 2026-12-26).
 
-**Before renting anything:** renting a GPU spends the user's money. Show the user the offer, the hourly
-price, the estimated total and a spending cap, and wait for an explicit yes. Ask again for each new
-rental, including a replacement host. After teardown, confirm that no instance is left running.
+**Before spending anything:** renting a GPU and calling a paid API both spend the user's money. Show the offer or the
+price per second, the estimated total and a spending cap, and wait for an explicit yes. Ask again for each new rental,
+including a replacement host, and for each new API batch. After teardown, confirm that no instance is left running.
 
-**Limits of the evidence:** one person rated all 43 clips, on one host, with four scenes and up to three
-seeds per scene. Treat the pass rates as a starting point and check your own clips in motion.
+**Limits of the evidence:** four scenes, text-to-video only, 12 clips per model. The repository measures cost and does
+not rank quality. Show the user clips from their own prompt before any large batch.
 
-## 1. Choose the Right Model by Cost per Usable Take (Not Cost per Clip)
+## 1. Estimate the cost, then choose the route
 
-All timings below are measured on a verified **575 W RTX 5090 (`32,607 MiB`)** running
-`vastai/comfy:v0.49.0-cuda-13.2-py312` with **`--use-sage-attention`** at `121 frames · 24 fps · 5.04 s`
-(`1280×704` LTX/Wan; `1280×720` Hunyuan) at ~US\$ 0.65/h:
+Ask for the length of the video and how many tries per clip the user expects. Then:
 
-| Use case | Recommended model | Warm time (`T_warm_prompt`) | Blind commercial pass (`subj=1 & mot=2`) | Marginal GPU cost / commercial take | Key constraint |
-|---|---|---:|---:|---:|---|
-| **Default production B-roll, full-body walking, lateral camera tracking, or ambient stereo audio** | **LTX-2.5 distilled int8** (8+3 stages) | **26.3 s** (`22.8 s` same-prompt seed sweep) | **11/12 (91.7%)** (95% CI `65–99%`) | **~US\$ 0.005** | Accept upstream `Lightricks/LTX-2.5` Community License (check commercial revenue tier). |
-| **Apache-2.0 commercial licence required (close-ups, portraits, hands/tabletop)** | **Wan 2.2 T2V-A14B fp8 + 4-step Lightning LoRA** | **151.2 s** | **5/6 (83%)** on close/medium (`5/12` overall, CI `19–68%`; `3/12` if strangers in the background count as a failure) | **~US\$ 0.065** | **Never use for full-body walking** (`0/3` pass — 4-step distillation leaves feet sliding in place). |
-| **Hero close-up skin texture or low-light neon reflections when time allows** | **HunyuanVideo 1.5 720p fp16** (20 steps) | **760.0 s** (12.7 min) | **5/7 (71.4%)** (95% CI `36–92%`, indistinguishable from LTX at `N=7`; `4/7` if strangers in the background count as a failure) | **~US\$ 0.191** | 37× costlier per take than LTX-2.5; verify Tencent jurisdictional exclusions ([NOTICE.md](https://github.com/msamoilenko/rtx5090-open-video-study/blob/main/NOTICE.md)). |
-| **Low-volume (< 15 clips/mo), 1080p+, or lip-sync dialogue** | **Commercial API / subscription** | — | — | — | 39–118 GB weight downloads outweigh GPU savings on tiny one-off jobs ([costs.md](https://github.com/msamoilenko/rtx5090-open-video-study/blob/main/docs/costs.md)). |
+```text
+clips  = video_seconds / 5 × tries
+rental = hourly_rate × (setup_hours + clips × machine_seconds_per_clip / 3600) + download_gb × net_rate
+api    = video_seconds × tries × price_per_second
+```
 
-> **Trap — do not pick `Wan 2.2 TI2V-5B fp16` from static keyframes:** it looks sharp on still
-> contact sheets and costs only US\$ 0.020/clip, but scored **0/12 commercial-usable** (95% Wilson
-> CI `0–24%`, exact McNemar `p = 0.001` vs LTX-2.5) in blind motion playback (blown highlights,
-> hand morphing) and costs more per minor-artefact take than both LTX-2.5 and Wan 14B + Lightning.
+Reference, 10 minutes of video with every clip working first time: **US\$ 0.75 – 1.40** with LTX-2.5 on a rental,
+**US\$ 42 – 76** on three APIs. Measured machine time per LTX-2.5 clip, gaps
+included, was 22.8 and 39.4 s, with a start of US\$ 0.07 and 0.55. Tries multiply the API bill in full. Prices change: open the provider's page and the live
+Vast.ai offers before quoting a number.
+
+| Model on a 575 W RTX 5090 | Time per clip, model loaded | Peak VRAM | GPU cost per clip | Check first |
+|---|---:|---:|---:|---|
+| **LTX-2.5 distilled int8**, with audio | 26 s (16 s on a faster host) | 31.2 GiB | ~US\$ 0.005 | [LTX-2.x licence](https://raw.githubusercontent.com/Lightricks/LTX-2/main/LICENSE-2_x): paid licence from US\$ 10M annual revenue |
+| **Wan 2.2 14B fp8 + Lightning**, 4 steps | 151 s | 29.8 GiB | ~US\$ 0.027 | Apache-2.0. Strangers appeared in the background of 6 of 12 clips |
+| **Wan 2.2 5B fp16** | 111 s | 29.0 GiB | ~US\$ 0.020 | Apache-2.0 |
+
+- **A handful of clips, or nobody to watch a machine:** a paid API is simpler. At US\$ 0.35 or more per API clip the
+  rental was cheaper in dollars from the second clip in both sessions, but setup takes someone's time.
+- **Dozens of clips or many tries:** the rental.
+- **The licence decides before the price.** MiniMax H3 and HunyuanVideo 1.5 forbid using or showing the model's
+  outputs in some places (H3: EU, UK, South Korea and US; Hunyuan: EU, UK and South Korea), so a video for a global
+  audience needs the vendor's authorisation. Read the current licence, and never call this legal advice.
+- **History:** in December 2026 one person, the author, rated these models. The ratings are an opinion and are kept in
+  [history-2026-12.md](https://github.com/msamoilenko/rtx5090-open-video-study/blob/main/docs/history-2026-12.md).
 
 ---
 
@@ -100,8 +110,8 @@ Single continuous 5-second shot, <35|50|85>mm lens, <framing & lighting>. Exactl
   `"instances": null` is returned (see [run_study_v3.py](https://github.com/msamoilenko/rtx5090-open-video-study/blob/main/scripts/run_study_v3.py)). Copy
   each generated `.mp4` locally via `scp` immediately after completion so partial runs are never
   lost.
-  The current version of that runner has teardown fixes that pass the unit tests but have **not been
-  run on a real rental**. Use it as a reference, and watch the Vast.ai console during the first run.
+  The current version completed one real rental with a confirmed teardown. Its emergency paths, for a run that hangs,
+  have **not had to fire on a real rental**. Watch the Vast.ai console during the first run.
 - **QA in motion, never on stills alone:** inspect every candidate clip in loop playback (and check
   LTX-2.5 audio loudness via `ffmpeg -filter_complex ebur128=peak=true`). When comparing models or
   prompts, normalize clips with [make_blind_pack.py](https://github.com/msamoilenko/rtx5090-open-video-study/blob/main/scripts/make_blind_pack.py) (`1280×704`

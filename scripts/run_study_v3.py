@@ -53,10 +53,16 @@ HUNYUAN_EXCLUDED = {
     "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE",
     "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE",
 }
+# MiniMax H3 Community License: EU, UK, South Korea and US. Vast reports overseas territories under their own code.
+H3_EXCLUDED = HUNYUAN_EXCLUDED | {
+    "US", "PR", "GU", "VI", "AS", "MP", "UM", "GF", "GP", "MQ", "RE", "YT", "MF", "AX",
+    "GI", "IM", "JE", "GG", "BM", "KY", "VG", "FK",
+}
 # Estimates below are Study v3 measurements with SageAttention; stock SDPA took up to 1.8x longer (v2).
 SDPA_EST_FACTOR = 1.8
 RUN_OVERHEAD_SEC = 10.0  # copy-back and checks between runs
 SETUP_HOURS_EST = 0.75  # boot + gate + download + hashing
+H3_BASE_WF = str(REPO / "benchmarks" / "update-2026-12-h3" / "base" / "minimax_h3_t2v.json")
 MODELS = [
     {
         "key": "ltx25",
@@ -94,7 +100,30 @@ MODELS = [
         "est_warm_seed_sec": 763.0,
         "timeout_sec": 2400,
     },
+    # H3 estimates are third-party figures for an RTX 5090, not ours.
+    {
+        "key": "minimax_h3_turbo",
+        "name": "MiniMax H3 int8 + turbo LoRA 8-step",
+        "base_wf": H3_BASE_WF,
+        "est_cold_sec": 130.0,
+        "est_warm_prompt_sec": 75.0,
+        "est_warm_seed_sec": 75.0,
+        "timeout_sec": 900,
+        "frames": 124,
+    },
+    {
+        "key": "minimax_h3",
+        "name": "MiniMax H3 int8 20-step",
+        "base_wf": H3_BASE_WF,
+        "est_cold_sec": 230.0,
+        "est_warm_prompt_sec": 175.0,
+        "est_warm_seed_sec": 175.0,
+        "timeout_sec": 1200,
+        "frames": 124,
+    },
 ]
+FRAMES = {m["key"]: m.get("frames", 121) for m in MODELS}
+V3_MODELS = ("ltx25", "wan5b", "wan14b_lightning", "hunyuan15")
 
 
 def log(msg):
@@ -167,6 +196,15 @@ def build_workflow(model_key, base_wf_path: Path, prompt_text: str, seed: int, l
         d["44"]["inputs"]["text"] = prompt_text
         d["129"]["inputs"]["noise_seed"] = seed
         d["102"]["inputs"]["filename_prefix"] = f"video/{label}"
+    elif model_key in ("minimax_h3", "minimax_h3_turbo"):
+        d["140:131"]["inputs"]["prompt"] = prompt_text
+        d["140:129"]["inputs"]["noise_seed"] = seed
+        d["92"]["inputs"]["filename_prefix"] = f"video/{label}"
+        if model_key == "minimax_h3_turbo":
+            d["140:124"]["inputs"]["steps"] = 8
+            d["140:124"]["inputs"]["model"] = d["140:126"]["inputs"]["model"] = ["140:134", 0]
+        else:
+            del d["140:134"]
     else:
         raise ValueError(f"Unknown model {model_key}")
     return d
@@ -254,7 +292,7 @@ def build_v3_schedule(prompts_cfg):
     scenes = [s["id"] for s in prompts_cfg["scenes"]]
     seeds = prompts_cfg["seeds"]
     plan = []
-    for m in MODELS:
+    for m in (m for m in MODELS if m["key"] in V3_MODELS):
         mk = m["key"]
         if mk != "hunyuan15":
             # Full 4 scenes x 3 seeds = 12 runs per fast model
@@ -460,6 +498,15 @@ def fetch_run(host, port, ssh_key, label, clips_dir: Path, res_dir: Path, kh_fil
     return None
 
 
+def excluded_countries(models):
+    out = {"CN"}
+    if "hunyuan15" in models:
+        out |= HUNYUAN_EXCLUDED
+    if any(m.startswith("minimax_h3") for m in models):
+        out |= H3_EXCLUDED
+    return out
+
+
 def pick_offers(token, max_usd, net_gb, run_hours, skip_countries):
     q = {
         "verified": {"eq": True}, "rentable": {"eq": True}, "rented": {"eq": False},
@@ -477,6 +524,8 @@ def pick_offers(token, max_usd, net_gb, run_hours, skip_countries):
     for o in d.get("offers") or []:
         geo = o.get("geolocation") or ""
         cc = geo.split(",")[-1].strip().upper() if "," in geo else ""
+        if "US" in skip_countries and not re.fullmatch("[A-Z]{2}", cc):
+            continue  # H3: without a country code the host may be in an excluded country
         if cc in skip_countries or OLD_CPU.search(o.get("cpu_name") or ""):
             continue
         drv_major = str(o.get("driver_version") or "").split(".")[0]
@@ -779,15 +828,15 @@ print("PREFLIGHT_JSON:" + json.dumps(out))
 """
 
 
-def verify_clip_sanity(clip_path: Path):
+def verify_clip_sanity(clip_path: Path, want_frames=121):
     try:
-        return _verify_clip_sanity(clip_path)
+        return _verify_clip_sanity(clip_path, want_frames)
     except (subprocess.SubprocessError, OSError, ValueError) as e:
         return False, f"undecodable: {type(e).__name__}"
 
 
-def _verify_clip_sanity(clip_path: Path):
-    """Ensure clip has 121 frames at 24 fps and non-black/non-flat frame content."""
+def _verify_clip_sanity(clip_path: Path, want_frames):
+    """Ensure clip has the expected frames at 24 fps and non-black/non-flat frame content."""
     out = subprocess.check_output(
         ["ffprobe", "-v", "error", "-f", "mov", "-select_streams", "v:0",
          "-show_entries", "stream=width,height,nb_frames", "-of", "json", str(clip_path)],
@@ -795,8 +844,8 @@ def _verify_clip_sanity(clip_path: Path):
     )
     st = (json.loads(out).get("streams") or [{}])[0]
     frames = int(st.get("nb_frames") or 0)
-    if frames != 121:
-        return False, f"expected 121 frames, got {frames}"
+    if frames != want_frames:
+        return False, f"expected {want_frames} frames, got {frames}"
     # Extract frame 60 raw grayscale bytes and check standard deviation > 4.0
     raw = subprocess.check_output(
         ["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "mov", "-ss", "2.5", "-i", str(clip_path),
@@ -868,6 +917,10 @@ def main():
         raise SystemExit("Review the LTX-2.x Community License at https://huggingface.co/Lightricks/LTX-2.5, "
                          "then export LTX_CONFIRM_LICENSE=1")
 
+    if any(m.startswith("minimax_h3") for m in models) and os.environ.get("H3_CONFIRM_LICENSE") != "1":
+        raise SystemExit("Review https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE (it excludes the EU, UK, "
+                         "South Korea and US), then export H3_CONFIRM_LICENSE=1")
+
     hard_stop_usd = round(args.max_usd - RESERVE_USD, 4)
     watchdog_cap_usd = round(args.max_usd - 0.04, 4)
     token = load_vast_key()
@@ -890,7 +943,7 @@ def main():
     log(f"Matched local SSH key: {Path(ssh_key).name if ssh_key else 'ssh-agent/default'}")
 
     candidates = pick_offers(
-        token, args.max_usd, net_gb, run_hours, {"CN"} | (HUNYUAN_EXCLUDED if "hunyuan15" in models else set()))
+        token, args.max_usd, net_gb, run_hours, excluded_countries(models))
     if not candidates:
         raise SystemExit("No strict verified RTX 5090 offers currently fit budget")
     log(f"Found {len(candidates)} strict verified RTX 5090 offers fitting budget")
@@ -1211,7 +1264,7 @@ exit 1
             rj, local_mp4 = fetched
             clip_fn = local_mp4.name
 
-            ok_clip, clip_msg = verify_clip_sanity(local_mp4)
+            ok_clip, clip_msg = verify_clip_sanity(local_mp4, FRAMES[item["model"]])
             if not ok_clip:
                 log(f"WARNING: degenerate output for {item['label']}: {clip_msg}")
 
@@ -1370,7 +1423,7 @@ exit 1
 
     # Build blind evaluation pack automatically
     rows = STUDY_DIR / "runs_manifest.json"
-    if rows.exists() and any(r["status"] == "success" and r["phase"] == "main" for r in json.loads(rows.read_text(encoding="utf-8"))):
+    if prompts_cfg.get("blind_pack", True) and rows.exists() and any(r["status"] == "success" and r["phase"] == "main" for r in json.loads(rows.read_text(encoding="utf-8"))):
         log("Building blind evaluation pack...")
         subprocess.run(
             [sys.executable, str(REPO / "scripts" / "make_blind_pack.py"), "prepare", str(STUDY_DIR)],

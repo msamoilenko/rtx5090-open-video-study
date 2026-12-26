@@ -1,0 +1,20 @@
+{
+ "instance_id": 68182909,
+ "offer_id": 65156859,
+ "gpu_name": "NVIDIA GeForce RTX 5090",
+ "driver_version": "595.112.07",
+ "memory_total_mib": 32607.0,
+ "power_limit_w": 575.0,
+ "power_max_limit_w": 575.0,
+ "pcie_gen_max": "5",
+ "pcie_width_max": "16",
+ "torch_version": "2.10.0+cu130",
+ "h2d_pinned_gbps": 53.39,
+ "sage_max_abs_diff": 0.00928,
+ "comfy_has_sage_flag": true,
+ "sage_kernel_ok": true,
+ "sage_error": null,
+ "comfy_has_sdpa_flag": true,
+ "hf_probe_mb_s": 262.86,
+ "sources_ok": true
+}
