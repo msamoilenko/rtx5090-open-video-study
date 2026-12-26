@@ -62,10 +62,12 @@ All timings below are measured on a verified **575 W RTX 5090 (`32,607 MiB`)** r
 
 ---
 
-## 3. Prescriptive Single-Subject Prompt Template (`43/43` Count Compliance)
+## 3. Prescriptive Single-Subject Prompt Template
 
 Free-form prompts routinely cause 4-step distilled models (`Wan 14B + Lightning`) to duplicate
-subjects. Use explicit positive + negative counting and single-shot camera constraints:
+subjects. Use explicit positive + negative counting and single-shot camera constraints. In Study v3 the main
+subject was not duplicated in any of 43 clips, but at least 6 still had strangers in the background, so check
+for them:
 
 ```text
 Single continuous 5-second shot, <35|50|85>mm lens, <framing & lighting>. Exactly one person in frame: <subject, age, hair, wardrobe>, <concrete physical action & environment layout>. <Explicit camera movement, e.g. camera tracks laterally at matching pace>. Natural skin texture, realistic physics and motion blur. No cuts, no on-screen text, no extra limbs, no other people.

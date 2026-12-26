@@ -61,9 +61,11 @@ phase breakdown (`Text Encoder` vs `Sampler` vs `VAE`), and `ebur128` LUFS audio
    `3/3` on golden-hour portrait (`s1_portrait`) and rainy night (`s4_night`), and `2/3`
    commercial (`3/3` acceptable+) on coffee-mug hand interaction (`s2_hands`), plus native stereo
    audio (`median -37.5 LUFS`).
-3. **Prescriptive subject counting (`"Exactly one person in frame ... no other people"`) achieved
-   `43/43` (`100%`) single-person compliance across all models:** `Wan 14B + Lightning` (which
-   duplicated subjects in free-form v1 prompts) went `12/12` on single-person count and `5/6`
+3. **With prescriptive subject counting (`"Exactly one person in frame ... no other people"`) the main
+   subject was not duplicated in any of the 43 clips, but `no other people` was not always obeyed:**
+   at least 6 clips (5 `Wan 14B + Lightning`, 1 `Hunyuan`) show strangers in the background
+   ([correction, 2026-12-26](docs/study-v3-2026-12-22.md#correction-2026-12-26-background-people)).
+   `Wan 14B + Lightning` (which duplicated subjects in free-form v1 prompts) was rated `5/6`
    commercial on close/medium shots (`s1_portrait`, `s2_hands`), failing specifically on
    full-body walking (`0/3` on `s3_walk`; paired two-sided McNemar vs LTX-2.5 `p = 0.070`).
 4. **`HunyuanVideo 1.5` (`5/7 = 71.4%`, 95% CI `36–92%`) is statistically indistinguishable from

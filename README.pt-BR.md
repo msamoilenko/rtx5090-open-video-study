@@ -65,9 +65,11 @@ WebSocket (`Text Encoder` / `Sampler` / `VAE`) e loudness em LUFS (`ebur128`):
    retrato golden hour (`s1_portrait`) e noite de chuva (`s4_night`) e `2/3` comercial (`3/3`
    aceitável+) em mãos com xícara (`s2_hands`), gerando áudio estéreo nativo (`mediana
    -37,5 LUFS`).
-3. **Contagem prescritiva (`"Exactly one person in frame ... no other people"`) bateu `43/43`
-   (`100%`) de sujeito único em todos os modelos:** o `Wan 14B + Lightning` (que duplicava
-   mulheres nos prompts livres v1) acertou `12/12` em contagem e `5/6` comercial em planos
+3. **Com contagem prescritiva (`"Exactly one person in frame ... no other people"`), o sujeito principal
+   não saiu duplicado em nenhum dos 43 clipes, mas `no other people` nem sempre foi obedecido:** pelo
+   menos 6 clipes (5 do `Wan 14B + Lightning`, 1 do `Hunyuan`) têm estranhos ao fundo
+   ([correção de 2026-12-26](docs/study-v3-2026-12-22.md#correction-2026-12-26-background-people)).
+   O `Wan 14B + Lightning` (que duplicava mulheres nos prompts livres v1) teve `5/6` comercial em planos
    fechados/médios (`s1_portrait`, `s2_hands`), mas falhou `0/3` em locomoção de corpo inteiro
    (`s3_walk`; McNemar bicaudal vs LTX-2.5 `p = 0,070`).
 4. **`HunyuanVideo 1.5` (`5/7 = 71,4%`, IC 95% `36–92%`) é estatisticamente indistinguível do
