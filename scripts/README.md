@@ -21,6 +21,7 @@ creates `/root/bench/results` and requires explicit opt-in for gated LTX-2.5 wei
   recorded in `results.csv`, and a session that stops early still packs the clips it recovered. LTX-2.5 needs `LTX_CONFIRM_LICENSE=1` from you.
   Changed after Study v3 ran: the v3 run measured PCIe without rejecting on it, sent one `DELETE`,
   and disarmed its watchdog before confirmation.
+  The teardown fixes made on 2026-12-26 pass the unit tests but have not been run on a real rental.
 - `make_blind_pack.py prepare DIR [--reuse-key]` — normalizes every clip to `1280×704` `8 Mbps` CBR
   silent MP4s without metadata, measures LTX-2.5 `ebur128` LUFS and writes `blind_eval/` (safe to
   hand to a rater) plus `blind_key.json` and its SHA-256 beside it. Refuses

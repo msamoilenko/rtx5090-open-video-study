@@ -95,5 +95,6 @@ all_in_cost_per_usable_take = (hourly_rate × instance_hours + download_gb × ne
   against commercial APIs is claimed: the prices in section 3 were not verified, and the usable-take
   rate of those services was not measured.
 - **Close-up / medium shots under Apache-2.0 licensing:** **Wan 2.2 A14B + 4-step Lightning**
-  with `--use-sage-attention` delivers **US\$ 0.065 per commercial take** on portrait/hand shots,
+  with `--use-sage-attention` delivers **US\$ 0.065 per commercial take** averaged over all four scenes
+  (US\$ 0.109 on the strict count), and passed 5/6 portrait/hand shots in the blind rating,
   with zero commercial revenue-cap clauses (unlike community licences on LTX-2.x and Hunyuan).

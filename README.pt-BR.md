@@ -143,6 +143,8 @@ logs/                            log bruto do ComfyUI da sessão noturna v1
    *(Pasta que já tem `results.csv` é recusada: uma nova corrida não sobrescreve a evidência publicada.)*
 4. Dispare a corrida autônoma com teto de orçamento, verificação SHA-256 dos pesos e três camadas de destruição da instância:
    `LTX_CONFIRM_LICENSE=1 python3 scripts/run_study_v3.py --study-dir benchmarks/my-rerun --max-usd 3.20`
+   **Isto gasta dinheiro real.** As correções de desligamento de 2026-12-26 passam nos testes unitários, mas ainda não
+   rodaram em um aluguel real. Acompanhe o console da Vast.ai e confirme no fim que nenhuma instância ficou ligada.
 5. Avalie o pacote cego no navegador (`blind_eval/review.html`; use `make_blind_pack.py prepare benchmarks/study-v3-2026-12-21 --reuse-key` para recriar exatamente os mesmos 43 MP4s cegos para um 2º avaliador) e destrave as métricas:
    `python3 scripts/make_blind_pack.py score benchmarks/my-rerun ~/Downloads/SCORECARD.csv --rater seunome`
 6. Recalcule as estatísticas (funciona também nos CSVs publicados do v3):

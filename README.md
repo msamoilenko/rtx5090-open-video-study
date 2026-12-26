@@ -144,6 +144,8 @@ logs/                            raw ComfyUI log from the exploratory night sess
    *(A directory that already holds `results.csv` is refused, so a re-run cannot overwrite published evidence.)*
 4. Run the full autonomous study with a budget ceiling and three teardown layers:
    `LTX_CONFIRM_LICENSE=1 python3 scripts/run_study_v3.py --study-dir benchmarks/my-rerun --max-usd 3.20`
+   **This spends real money.** The teardown fixes made on 2026-12-26 pass the unit tests but have not been run on a
+   real rental. Watch the Vast.ai console, and confirm at the end that no instance is left running.
    *(Automatically selects a `verified` `>= 575 W` RTX 5090, validates PCIe H2D + SageAttention + ComfyUI startup, downloads & SHA-256 verifies all 17 checkpoints, runs `cold` / `warm_new_prompt` / `warm_same_prompt` with WebSocket telemetry, copies every clip incrementally, confirms `instances: null`, and builds `blind_eval/review.html`. Use `make_blind_pack.py prepare benchmarks/study-v3-2026-12-21 --reuse-key` to reconstruct the exact committed blind pack for a second rater.)*
 5. Score the blind pack in your browser and unblind:
    `python3 scripts/make_blind_pack.py score benchmarks/my-rerun ~/Downloads/SCORECARD.csv --rater yourname`
