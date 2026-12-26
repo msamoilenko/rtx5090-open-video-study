@@ -1,9 +1,10 @@
 ---
 name: rtx5090-open-video
 description: >-
-  Generate commercial-grade 720p open-weights text-to-video clips (LTX-2.5 with native stereo
-  audio, Wan 2.2 A14B + 4-step Lightning, and HunyuanVideo 1.5) in ComfyUI on a rented single
-  RTX 5090 (Vast.ai). Use when automating or planning cloud GPU text-to-video batches, selecting
+  Choose and run open-weights 720p text-to-video models (LTX-2.5 with native stereo audio,
+  Wan 2.2 A14B + 4-step Lightning, HunyuanVideo 1.5) in ComfyUI on a rented single RTX 5090
+  (Vast.ai), using measured times, costs and pass rates. Renting costs real money: ask the user
+  before creating an instance. Use when automating or planning cloud GPU text-to-video batches, selecting
   open video models by cost per usable take, screening RTX 5090 hosts for hidden TDP caps, or
   running blind motion QA.
 ---
@@ -13,6 +14,13 @@ description: >-
 Empirical runbook derived from the 60-clip controlled field study and 43/43 blind motion evaluation
 in [`msamoilenko/rtx5090-open-video-study`](https://github.com/msamoilenko/rtx5090-open-video-study)
 ([full Study v3 report](https://github.com/msamoilenko/rtx5090-open-video-study/blob/main/docs/study-v3-2026-12-22.md)).
+
+**Before renting anything:** renting a GPU spends the user's money. Show the user the offer, the hourly
+price, the estimated total and a spending cap, and wait for an explicit yes. Ask again for each new
+rental, including a replacement host. After teardown, confirm that no instance is left running.
+
+**Limits of the evidence:** one person rated all 43 clips, on one host, with four scenes and up to three
+seeds per scene. Treat the pass rates as a starting point and check your own clips in motion.
 
 ## 1. Choose the Right Model by Cost per Usable Take (Not Cost per Clip)
 
@@ -50,7 +58,7 @@ All timings below are measured on a verified **575 W RTX 5090 (`32,607 MiB`)** r
      **`>= 20 GB/s`** (rules out x4/x8 riser bottlenecks for ComfyUI `DynamicVRAM` offloading);
    - `sageattention.sageattn` numerical equivalence against `scaled_dot_product_attention` on
      `cuda:0` (`max_abs_diff < 0.08`), plus a ComfyUI `--help` / clean boot smoke check.
-   If any gate fails, destroy the instance immediately (`< $0.01` cost) and pick the next offer.
+   If any gate fails, destroy the instance immediately (`< $0.01` cost), then ask the user before renting the next offer.
 3. **Always launch ComfyUI with `--use-sage-attention`:**
    Stock `vastai/comfy:v0.49.0` falls back to PyTorch SDPA unless `--use-sage-attention` is passed
    explicitly. Across comparable ~575–586 W RTX 5090 sessions (`beach-v2` SDPA → `Study v3`
@@ -92,6 +100,8 @@ Single continuous 5-second shot, <35|50|85>mm lens, <framing & lighting>. Exactl
   `"instances": null` is returned (see [run_study_v3.py](https://github.com/msamoilenko/rtx5090-open-video-study/blob/main/scripts/run_study_v3.py)). Copy
   each generated `.mp4` locally via `scp` immediately after completion so partial runs are never
   lost.
+  The current version of that runner has teardown fixes that pass the unit tests but have **not been
+  run on a real rental**. Use it as a reference, and watch the Vast.ai console during the first run.
 - **QA in motion, never on stills alone:** inspect every candidate clip in loop playback (and check
   LTX-2.5 audio loudness via `ffmpeg -filter_complex ebur128=peak=true`). When comparing models or
   prompts, normalize clips with [make_blind_pack.py](https://github.com/msamoilenko/rtx5090-open-video-study/blob/main/scripts/make_blind_pack.py) (`1280×704`
