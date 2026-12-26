@@ -234,6 +234,8 @@ def observed_regime(planned, text_encoder_sec, cached_nodes):
     the run after a failed cold start is itself cold."""
     if not cached_nodes:
         return "cold"
+    if planned == "cold":
+        return "warm_new_prompt"  # cached nodes prove that the old process survived the restart
     if planned == "warm_same_prompt" and (text_encoder_sec or 0) > 0:
         return "warm_new_prompt"
     return planned
@@ -440,7 +442,11 @@ def fetch_run(host, port, ssh_key, label, clips_dir: Path, res_dir: Path, kh_fil
             rj = json.loads(files[f"{label}.json"])
             if rj.get("status_str") != "success":
                 return None
+            if not 0 < rj["wall_sec"] < 86400:  # also refuses NaN, which would switch off the budget guard
+                raise ValueError("wall_sec out of range")
             clip = Path(rj["output_files"][0]).name
+            if not clip.endswith(".mp4"):
+                raise ValueError("the result names no clip")
             (clips_dir / clip).write_bytes(files[clip])
             (res_dir / f"{label}.json").write_bytes(files[f"{label}.json"])
             if f"vram_{label}.csv" in files:
@@ -448,7 +454,7 @@ def fetch_run(host, port, ssh_key, label, clips_dir: Path, res_dir: Path, kh_fil
             else:
                 log(f"{label}: clip copied, VRAM trace missing")
             return rj, clips_dir / clip
-        except (subprocess.SubprocessError, OSError, ValueError, LookupError) as e:
+        except (subprocess.SubprocessError, OSError, ValueError, LookupError, TypeError, AttributeError) as e:
             log(f"Copy-back of {label} failed ({type(e).__name__}), attempt {attempt + 1}/{tries}")
             time.sleep(5)
     return None
@@ -485,9 +491,14 @@ def pick_offers(token, max_usd, net_gb, run_hours, skip_countries):
     return ranked
 
 
+# Answers that prove no contract was made. Others (408, 5xx, none) may hide one.
+REJECTED = {400, 401, 403, 404, 409, 410, 422, 429}
+
+
 def instance_gone(token, iid):
     code, d = vast_call(token, "GET", f"{API_V0}/instances/{iid}/")
-    return code == 200 and isinstance(d, dict) and "instances" in d and d["instances"] is None
+    return code == 200 and isinstance(d, dict) and "instances" in d and d["instances"] is None \
+        and not d.get("error")
 
 
 def update_receipt(path, **fields):
@@ -573,20 +584,28 @@ note("deadline reached for " + label)
 give_up, seen = time.time() + 86400, set()
 while time.time() < give_up:
     try:
-        ids = [i["id"] for i in call("GET", api1 + "/instances/")["instances"] if i.get("label") == label]
-        seen.update(ids)
+        try:
+            ids = [i["id"] for i in call("GET", api1 + "/instances/")["instances"] if i.get("label") == label]
+            seen.update(ids)
+        except Exception as e:  # IDs already seen must still be deleted
+            ids = None
+            note("listing failed: " + type(e).__name__)
         # A list may omit a live contract, so each ID ever seen must be confirmed gone by itself.
         left = False
         for iid in sorted(seen):
             try:
-                gone = call("GET", api0 + "/instances/%s/" % iid).get("instances", 0) is None
+                d = call("GET", api0 + "/instances/%s/" % iid)
+                gone = d.get("instances", 0) is None and not d.get("error")
             except Exception:
                 gone = False
             if not gone:
                 left = True
                 note("DELETE %s" % iid)
-                call("DELETE", api0 + "/instances/%s/" % iid)
-        if seen and not left and not ids:
+                try:
+                    call("DELETE", api0 + "/instances/%s/" % iid)
+                except Exception as e:
+                    note("DELETE failed: " + type(e).__name__)
+        if seen and not left and ids == []:
             note("nothing left"); sys.exit(0)
     except Exception as e:
         note("retrying after " + type(e).__name__)
@@ -665,18 +684,19 @@ MIN_POWER_W, MIN_VRAM_MIB, MIN_H2D_GBPS, MIN_HF_MB_S = 575.0, 32600.0, 20.0, 45.
 
 def preflight_rejection(pf):
     """Reason to reject the host, or None. v3 measured PCIe but let a 14.46 GB/s host through."""
-    if (pf.get("power_limit_w") or 0) < MIN_POWER_W:
+    # `not >=` instead of `<`: the host may report NaN, and every comparison with NaN is false.
+    if not (pf.get("power_limit_w") or 0) >= MIN_POWER_W:
         return f"power-capped: {pf.get('power_limit_w')} W < {MIN_POWER_W:.0f} W"
-    if (pf.get("memory_total_mib") or 0) < MIN_VRAM_MIB:
+    if not (pf.get("memory_total_mib") or 0) >= MIN_VRAM_MIB:
         return f"VRAM {pf.get('memory_total_mib')} MiB < {MIN_VRAM_MIB:.0f} MiB"
-    if (pf.get("h2d_pinned_gbps") or 0) < MIN_H2D_GBPS:
+    if not (pf.get("h2d_pinned_gbps") or 0) >= MIN_H2D_GBPS:
         return f"slow PCIe: {pf.get('h2d_pinned_gbps')} GB/s < {MIN_H2D_GBPS:.0f} GB/s"
-    if not pf.get("sage_kernel_ok"):
+    if pf.get("sage_kernel_ok") is not True:
         return f"SageAttention check failed: {pf.get('sage_error')}"
     for flag in ("comfy_has_sdpa_flag", "sources_ok"):
         if pf.get(flag, True) is not True:
             return f"{flag} is {pf[flag]}"
-    if (pf.get("hf_probe_mb_s") or 0) < MIN_HF_MB_S:
+    if not (pf.get("hf_probe_mb_s") or 0) >= MIN_HF_MB_S:
         return f"slow Hugging Face: {pf.get('hf_probe_mb_s')} MB/s < {MIN_HF_MB_S:.0f} MB/s"
     return None
 
@@ -769,9 +789,9 @@ def verify_clip_sanity(clip_path: Path):
 def _verify_clip_sanity(clip_path: Path):
     """Ensure clip has 121 frames at 24 fps and non-black/non-flat frame content."""
     out = subprocess.check_output(
-        ["ffprobe", "-v", "error", "-select_streams", "v:0",
+        ["ffprobe", "-v", "error", "-f", "mov", "-select_streams", "v:0",
          "-show_entries", "stream=width,height,nb_frames", "-of", "json", str(clip_path)],
-        text=True,
+        text=True, timeout=60,
     )
     st = (json.loads(out).get("streams") or [{}])[0]
     frames = int(st.get("nb_frames") or 0)
@@ -779,8 +799,8 @@ def _verify_clip_sanity(clip_path: Path):
         return False, f"expected 121 frames, got {frames}"
     # Extract frame 60 raw grayscale bytes and check standard deviation > 4.0
     raw = subprocess.check_output(
-        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-ss", "2.5", "-i", str(clip_path),
-         "-frames:v", "1", "-vf", "scale=160:90,format=gray", "-f", "rawvideo", "-"],
+        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "mov", "-ss", "2.5", "-i", str(clip_path),
+         "-frames:v", "1", "-vf", "scale=160:90,format=gray", "-f", "rawvideo", "-"], timeout=60,
     )
     if len(raw) < 1000:
         return False, "empty frame decode"
@@ -860,9 +880,9 @@ def main():
     if credit_start < args.max_usd:
         raise SystemExit(f"Vast credit ${credit_start:.4f} is below --max-usd {args.max_usd:.2f}")
     st_i, inst_d = vast_call(token, "GET", f"{API_V1}/instances/")
-    if st_i != 200 or not isinstance(inst_d, dict):
+    if st_i != 200 or not isinstance(inst_d, dict) or not isinstance(inst_d.get("instances"), list):
         raise SystemExit(f"Cannot list active Vast instances: HTTP {st_i}")
-    existing = inst_d.get("instances") or []
+    existing = inst_d["instances"]
     if existing:
         raise SystemExit(f"Aborting: {len(existing)} Vast instance(s) already active: {[i.get('id') for i in existing]}")
 
@@ -915,7 +935,7 @@ def main():
             watchdog_proc = spawn_local_watchdog(token, vast_label, max_wall_sec)
             rent_t0 = time.monotonic()
             hourly_rate, net_cost_est = hourly, net_est
-            rent_requested = True
+            rent_requested = lost_response = True  # until the answer is read: a signal may arrive first
             log(f"Attempt {attempt_idx}: renting offer {oid} ({offer.get('geolocation')}, ${hourly:.4f}/h, net=${net_est:.3f})...")
             c_st, c_d = vast_call(token, "PUT", f"{API_V0}/asks/{oid}/", {
                 "image": IMAGE,
@@ -926,14 +946,15 @@ def main():
             })
             if c_st != 200 or not isinstance(c_d, dict) or not c_d.get("new_contract"):
                 log(f"Offer {oid} rent HTTP {c_st}")
-                if not 400 <= c_st < 500:
-                    lost_response = True
+                if c_st not in REJECTED:
                     raise SystemExit("Rent request has no clear answer; a contract may exist. Stopping for the sweep")
+                lost_response = False
                 watchdog_proc.kill()
                 watchdog_proc = None
                 continue
 
             iid = int(c_d["new_contract"])
+            lost_response = False
             kh_file = Path(f"/tmp/vast_known_hosts_{iid}")
             if kh_file.exists():
                 kh_file.unlink()

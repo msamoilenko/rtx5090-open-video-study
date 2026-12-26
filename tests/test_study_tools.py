@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import analyze_scores as an  # noqa: E402
 import make_blind_pack as bp  # noqa: E402
 import run_study_v3 as rs  # noqa: E402
+import vast_api  # noqa: E402
 
 V3 = ROOT / "benchmarks" / "study-v3-2026-12-21"
 V4 = ROOT / "benchmarks" / "study-v4-heldout"
@@ -50,10 +51,11 @@ class Teardown(unittest.TestCase):
         self.assertGreater(calls.count("DELETE"), 10)
         dog.kill.assert_not_called()
 
-    def test_200_without_instances_key_is_not_confirmation(self):
-        ok, _, dog = self.run_release(lambda m, c: (200, {"error": "x"}))
-        self.assertFalse(ok)
-        dog.kill.assert_not_called()
+    def test_200_without_a_clean_answer_is_not_confirmation(self):
+        for body in ({"error": "x"}, {"instances": None, "error": "x"}):
+            ok, _, dog = self.run_release(lambda m, c: (200, body))
+            self.assertFalse(ok)
+            dog.kill.assert_not_called()
 
     def test_recovers_after_failures_then_disarms(self):
         ok, calls, dog = self.run_release(
@@ -70,6 +72,17 @@ class Teardown(unittest.TestCase):
         with mock.patch("urllib.request.urlopen", side_effect=http.client.IncompleteRead(b"")):
             self.assertEqual(rs.vast_call("t", "GET", "https://x.invalid/"), (0, None))
 
+    def test_manual_destroy_survives_a_network_error(self):
+        ok = lambda body: contextlib.nullcontext(mock.Mock(status=200, read=lambda: json.dumps(body).encode()))
+        answers = [urllib.error.URLError("down"), ok({"instances": {"id": 7}}), ok({}), ok({"instances": None})]
+        with mock.patch("urllib.request.urlopen", side_effect=answers) as net, mock.patch.object(vast_api.time, "sleep"), \
+                mock.patch.object(vast_api, "save_state"), mock.patch.object(vast_api, "load_state", return_value={}), \
+                mock.patch.dict("os.environ", {"VAST_API_KEY": "k"}), mock.patch.object(sys, "argv", ["x", "destroy", "7"]), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            vast_api.main()
+        self.assertIn("gone (confirmed)", out.getvalue())
+        self.assertEqual(net.call_count, 4)
+
     def test_error_body_is_not_an_empty_list(self):
         for body in ({"error": "x"}, {"instances": None}, None):
             with mock.patch.object(rs, "vast_call", return_value=(200, body)):
@@ -81,6 +94,10 @@ class Teardown(unittest.TestCase):
                 state["seen"].append((self.command, self.path, self.headers["Authorization"]))
                 dels = sum(m == "DELETE" for m, *_ in state["seen"])
                 gets = sum(m == "GET" for m, *_ in state["seen"])
+                if self.path == "/instances/" and state.get("list_down") and dels == 1:
+                    self.send_response(503)
+                    self.end_headers()
+                    return
                 if self.path != "/instances/":
                     gone = dels >= 2 and self.path == "/instances/7/"
                     self.send_response(500 if self.command == "DELETE" and dels == 1 else 200)
@@ -123,6 +140,16 @@ class Teardown(unittest.TestCase):
             p = rs.spawn_local_watchdog("tok", "mine", 0, api0=url, api1=url, retry_sec=0.1)
             self.addCleanup(p.kill)
             self.assertEqual(p.wait(timeout=20), 0)
+        self.assertEqual(sum(x[0] == "DELETE" for x in state["seen"]), 2)
+
+    def test_watchdog_deletes_a_known_id_while_the_listing_is_down(self):
+        state = {"seen": [], "list_down": True}  # the listing only comes back after the second DELETE
+        url = self.serve(state)
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(rs, "STUDY_DIR", Path(d)), \
+                mock.patch.object(rs.shutil, "which", return_value=None):
+            p = rs.spawn_local_watchdog("tok", "mine", 0, api0=url, api1=url, retry_sec=0.1)
+            self.addCleanup(p.kill)
+            self.assertEqual(p.wait(timeout=5), 0)
         self.assertEqual(sum(x[0] == "DELETE" for x in state["seen"]), 2)
 
     def test_sweep_ignores_a_list_that_omits_a_live_contract(self):
@@ -177,6 +204,7 @@ class FakeVast:
 
     def __init__(self, tmp, **faults):
         self.tmp, self.f, self.live, self.next, self.lists = tmp, faults, {}, 100, 0
+        self.fresh = True
         self.ran, self.events, self.dogs, self.wds, self.restarts, self.copies, self.timeouts = [], [], [], [], 0, [], []
 
     def call(self, _t, method, url, body=None, timeout=60):
@@ -187,14 +215,20 @@ class FakeVast:
                      "storage_cost": 0.1, "inet_down_cost": 0.001}
             return 200, {"offers": [{**offer, "id": n} for n in (1, 2, 3)]}
         if method == "PUT":
+            if "reject_put" in self.f:
+                return self.f["reject_put"], None
             self.next += 1
             self.live[self.next] = body["label"]
             self.lists = 0
+            if self.f.get("term_on_put"):
+                signal.getsignal(signal.SIGTERM)(signal.SIGTERM, None)
             if "lost_put" in self.f:
                 return self.f["lost_put"], None
             return 200, {"new_contract": self.next}
         if "/api/v1/" in url:
             self.lists += 1
+            if self.f.get("null_list"):
+                return 200, {"instances": None}
             if self.f.get("lists_down") and self.next > 100:
                 return 503, None
             if "lost_put" in self.f and self.live and self.lists <= self.f.get("late", 3):
@@ -229,6 +263,7 @@ class FakeVast:
             out = "SHA256_VERIFIED_FILES"
         elif "COMFY_UP" in script:
             self.restarts += 1
+            self.fresh = not self.f.get("stale_process")
             if self.restarts in self.f.get("restart_drops", ()):
                 return subprocess.CompletedProcess([], 255, "", "connection reset")
             sage = "--use-sage-attention" in script and not self.f.get("wrong_backend")
@@ -244,7 +279,8 @@ class FakeVast:
         self.copies.append(label)
         if self.copies.count(label) <= self.f.get("copy_fails", {}).get(label, 0):
             return None
-        return ({"wall_sec": 20.0, "status_str": "success", "ws_cached_nodes": ["1"],
+        cached, self.fresh = [] if self.fresh else ["1"], False
+        return ({"wall_sec": 20.0, "status_str": "success", "ws_cached_nodes": cached,
                  "phase_buckets_sec": {"text_encoder_sec": 1.0}}, clips / f"{label}_00001_.mp4")
 
     def watchdog(self, _t, label, secs, **k):
@@ -269,10 +305,16 @@ class FullFlow(unittest.TestCase):
             v, code, rows = self.go()
         self.assertEqual((code, len(rows), {r["phase"] for r in rows}, v.live), (0, 16, {"ab"}, {}))
         v.run.assert_not_called()  # nothing to rate, so no blind pack
-        for r in rows:
-            if r["label"].endswith("_cold"):
-                r["regime"] = "cold"  # the fake host always reports cached nodes
         self.assertEqual(an.attention_ab(rows, cfg)["ltx25"], ([20.0, 20.0], [20.0, 20.0]))
+
+    def test_restart_that_kept_the_old_process_is_not_cold(self):
+        _, _, rows = self.go(stale_process=True)
+        self.assertNotIn("cold", {r["regime"] for r in rows})
+
+    def test_unusable_instance_list_stops_before_renting(self):
+        v, code, _ = self.go(null_list=True)
+        self.assertIn("Cannot list", str(code))
+        self.assertEqual(v.next, 100)
 
     def go(self, **faults):
         tmp, cfg = Path(self.enterContext(tempfile.TemporaryDirectory())), self.cfg()
@@ -306,11 +348,20 @@ class FullFlow(unittest.TestCase):
         self.assertEqual(ab, ["sageattention", "pytorch_sdpa", "pytorch_sdpa", "sageattention"])
 
     def test_lost_creation_response_is_swept(self):
-        for status in (0, 503):
+        for status in (0, 408, 503):
             v, code, rows = self.go(lost_put=status)
             self.assertIsInstance(code, SystemExit)
             self.assertEqual((v.live, rows, v.next, len(v.dogs)), ({}, [], 101, 1))
             v.dogs[0].kill.assert_called()
+
+    def test_signal_during_the_rent_request_is_swept(self):
+        v, code, _ = self.go(lost_put=0, term_on_put=True, late=5)
+        self.assertEqual((code.code, v.live, v.next), (128 + signal.SIGTERM, {}, 101))
+
+    def test_clear_refusal_moves_to_the_next_offer(self):
+        v, code, _ = self.go(reject_put=404)
+        self.assertIn("Could not find", str(code))
+        self.assertEqual((len(v.dogs), all(d.kill.called for d in v.dogs)), (3, True))
 
     def test_contract_listed_after_the_sweep_is_still_watched(self):
         v, code, _ = self.go(lost_put=0, late=10**6)
@@ -405,10 +456,11 @@ class RealTransfer(unittest.TestCase):
         (self.d / "bin" / name).write_text("#!/bin/bash\n" + body)
         (self.d / "bin" / name).chmod(0o755)
 
-    def fetch(self, csv=True, status="success", keep=None):
+    def fetch(self, csv=True, status="success", keep=None, **result):
         out, res = self.d / "host/out", self.d / "host/res"
         (out / "a_00001_.mp4").write_bytes(b"clip" * 5000)
-        (res / "a.json").write_text(json.dumps({"status_str": status, "output_files": ["/x/a_00001_.mp4"]}))
+        (res / "a.json").write_text(json.dumps(
+            {"status_str": status, "wall_sec": 20.0, "output_files": ["/x/a_00001_.mp4"], **result}))
         if csv:
             (res / "vram_a.csv").write_text("1")
         self.tool("ssh", 'cmd="${@: -1}"; cmd="${cmd//\\/opt\\/workspace-internal\\/ComfyUI\\/output\\/video/' + str(out).replace("/", "\\/")
@@ -427,6 +479,13 @@ class RealTransfer(unittest.TestCase):
     def test_cut_stream_and_failed_run_are_not_a_copy(self):
         self.assertIsNone(self.fetch(keep=6000))
         self.assertIsNone(self.fetch(status="error"))
+        self.assertEqual(list((self.d / "clips").iterdir()), [])
+
+    def test_malformed_result_is_not_a_copy(self):
+        for bad in ({"wall_sec": float("nan")}, {"wall_sec": -1}, {"wall_sec": 0}, {"wall_sec": float("inf")},
+                    {"wall_sec": "20"}, {"wall_sec": None}, {"output_files": ["/x/a.json"]}, {"output_files": None}, {"output_files": [1]}):
+            with self.subTest(bad):
+                self.assertIsNone(self.fetch(**bad))
         self.assertEqual(list((self.d / "clips").iterdir()), [])
 
     def archive(self, members, mode="w"):
@@ -507,6 +566,8 @@ class Gate(unittest.TestCase):
                      "sage_kernel_ok": False, "hf_probe_mb_s": 44.9}.items():
             self.assertIsNotNone(rs.preflight_rejection({**GOOD, k: v}), k)
             self.assertIsNotNone(rs.preflight_rejection({**GOOD, k: None}), k)
+            if k != "sage_kernel_ok":
+                self.assertIsNotNone(rs.preflight_rejection({**GOOD, k: float("nan")}), k)
         self.assertIsNotNone(rs.preflight_rejection({}))
         self.assertIsNotNone(rs.preflight_rejection({**GOOD, "sources_ok": False}))
 

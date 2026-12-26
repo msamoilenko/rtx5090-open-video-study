@@ -5,6 +5,7 @@ Set VAST_API_KEY in the environment (or write it to ~/.config/vastai/vast_api_ke
 The key is only sent in the Authorization header and is never printed.
 State (instance id, timestamps) lives in state.json next to this file.
 """
+import http.client
 import json
 import os
 import sys
@@ -42,6 +43,8 @@ def call(method, path, body=None):
             return r.status, (json.loads(raw) if raw else None)
     except urllib.error.HTTPError as e:
         return e.code, e.read()[:800].decode(errors="replace")
+    except (OSError, ValueError, http.client.HTTPException) as e:
+        return 0, type(e).__name__  # network down: `destroy` must go on trying
 
 
 def load_state():
@@ -114,13 +117,14 @@ def main():
         print(code, summarize(i) if isinstance(i, dict) else d)
     elif cmd == "destroy":
         iid = sys.argv[2] if len(sys.argv) > 2 else load_state().get("instance_id")
-        code, d = call("DELETE", f"/instances/{iid}/")
-        print("destroy:", code, str(d)[:300])
         for _ in range(12):
+            code, d = call("DELETE", f"/instances/{iid}/")
+            print("destroy:", code, str(d)[:300])
             time.sleep(5)
             c2, d2 = call("GET", f"/instances/{iid}/")
             i = d2.get("instances") if isinstance(d2, dict) else "?"
-            if c2 == 200 and isinstance(d2, dict) and "instances" in d2 and d2["instances"] is None:
+            if c2 == 200 and isinstance(d2, dict) and "instances" in d2 and d2["instances"] is None \
+                    and not d2.get("error"):
                 print("after: gone (confirmed)")
                 s = load_state()
                 s["destroyed_utc"] = datetime.now(timezone.utc).isoformat()
