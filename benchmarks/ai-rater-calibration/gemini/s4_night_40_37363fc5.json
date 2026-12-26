@@ -1,0 +1,6 @@
+{
+ "subject_ok": 0,
+ "motion": 0,
+ "camera": 2,
+ "notes": "At least 3 extra people appear on the right background sidewalk throughout 0.0-5.0s (seated person, blurred pedestrian, pedestrian with umbrella) violating 'Exactly one person in frame / no other people'. The man does not walk toward the camera past shop signs or pause under a streetlight: from 0.0-5.0s he stays at the exact same spot and scale with zero background parallax, merely bobbing and swinging his left arm in place (even while looking up from ~1.2-5.0s). Also: thick opaque white water ribbon pulses unnaturally off the left umbrella rim (0.25-0.88s, 1.6-2.0s, 4.5-4.88s), raindrops on the canopy look largely static with minimal falling rain, coat is tan/beige instead of dark, prominent glowing garbled text/signs appear despite 'no text' (e.g. red characters, yellow '4'), and a bright white glint/artifact sits on his left fingertips when swung back (1.6-3.6s, 4.38-4.75s)."
+}

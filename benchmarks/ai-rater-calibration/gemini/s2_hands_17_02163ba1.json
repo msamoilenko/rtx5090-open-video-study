@@ -1,0 +1,6 @@
+{
+ "subject_ok": 1,
+ "motion": 1,
+ "camera": 1,
+ "notes": "Motion stalls nearly frozen in mid-air from ~1.1s to 1.7s; top rim of the cup is cropped off the top edge from ~1.0s to 1.7s; steam vanishes around 0.6s-2.2s (even after the rim re-enters frame at ~1.8s-2.2s) and reappears at ~2.3s; framing crops out the barista's head/face (tighter than a medium close-up); the cup lifts straight up rather than clearly toward his chest."
+}

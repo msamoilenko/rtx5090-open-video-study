@@ -29,22 +29,33 @@ clips that the author already rated blind.
   Chosen before any AI rating was compared with the human scores.
 - 2026-12-22: Astra stopped at 19 of 43 clips on its usage limit (back on 2026-12-26). The order was random, so
   the 19 are reported as partial and do not count for the rule until all 43 are done.
+- 2026-12-26: Gemini's quota came back and it rated all 43 clips with the same prompt. One call hit the 10-minute
+  limit and was repeated. Astra was not completed: with Gemini and Claude both rejected, no pair of
+  accepted raters is possible, so its other 24 clips cannot change the outcome.
 
-## Result (2026-12-22)
+## Result (2026-12-22, Gemini added 2026-12-26)
 
 `python3 benchmarks/ai-rater-calibration/compare.py`
 
 | Pair | Clips | Usable | Raw agreement | Kappa (bootstrap 95%) |
 |---|---:|---:|---:|---:|
+| Human vs Gemini 4 Helium xhigh | 43 | 21 vs 0 | 22/43 | 0.00 (no pass, so no interval) |
 | Human vs Claude Sonnet 5.6 | 43 | 21 vs 2 | 24/43 | 0.10 (0.00 to 0.26) |
 | Human vs GPT-6.3 Astra low (partial) | 19 | 12 vs 1 | 8/19 | 0.06 (0.00 to 0.23) |
 | Astra vs Claude | 19 | 1 vs 2 | 18/19 | 0.64 (0.00 to 1.00) |
 
-- Claude is not accepted. Astra is incomplete and far below 0.4. Gemini rated one clip.
-- Both reject almost everything: Claude passed 2 of 43 clips and gave `motion = 1` to 34. Neither passed a
+- Gemini and Claude are not accepted. Astra is incomplete and far below 0.4.
+- Gemini never gave `motion = 2`. Its 0.00 is below the expected range, so the instrument was checked: the 43
+  notes are all different, cite times in the clip and report no access problem. In the one clip compared
+  frame by frame (`s1_portrait_01`, passed by the human), the defects it named are there: a passer-by in the
+  background and a strand of hair frozen across the face.
+- Exploratory, chosen after seeing the scores, so it accepts nobody: counting Gemini's `motion >= 1` as a pass
+  gives 31/43 agreement and kappa 0.45 with the human. Using that cut-off needs new clips and a rule
+  written beforehand.
+- Claude and Astra also reject almost everything: Claude passed 2 of 43 clips and gave `motion = 1` to 34. Neither passed a
   clip that the human had rejected.
 - The two AIs agree with each other because both nearly always say no. Agreement between AIs alone would
   have looked acceptable.
-- Not tested: whether the strictness comes from the sheets of still frames, from the v4 form, or from the
-  human being lenient. There is one human reference.
+- Gemini read the video itself and was the strictest, so the sheets of still frames alone do not explain the
+  strictness. Not tested: whether it comes from the v4 form or from the human being lenient. There is one human reference.
 - By the rule above, Study v4 may not rank models with these raters.
