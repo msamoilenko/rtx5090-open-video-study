@@ -47,12 +47,16 @@ APIs stay symmetric:
 
 From Study v3's **43/43 blind motion evaluation** ([docs/study-v3-2026-12-22.md](study-v3-2026-12-22.md)):
 
-| Model (`--use-sage-attention`) | Warm new-prompt time | Marginal GPU+disk cost / clip | Blind Commercial-Usable (`subj=1 & mot=2`, 95% CI) | **Marginal GPU Cost / Usable Take** | Blind Acceptable+ (`subj=1 & mot>=1 & cam>=1`) | Marginal GPU Cost / Acceptable+ Take |
-|---|---:|---:|---:|---:|---:|---:|
-| **LTX-2.5 distilled int8** (with stereo audio) | 26.3 s | **US\$ 0.0047** | **11/12 (91.7%)** `[65–99%]` | **US\$ 0.0052** | 12/12 (100.0%) | **US\$ 0.0047** |
-| **Wan 2.2 A14B fp8 + Lightning 4-step** | 151.2 s | **US\$ 0.0271** | **5/12 (41.7%)** `[19–68%]` | **US\$ 0.0651** | 8/12 (66.7%) | **US\$ 0.0407** |
-| **HunyuanVideo 1.5 720p fp16** | 760.0 s | **US\$ 0.1364** | **5/7 (71.4%)** `[36–92%]` | **US\$ 0.1909** | 5/7 (71.4%) | **US\$ 0.1909** |
-| **Wan 2.2 TI2V-5B fp16** | 110.9 s | **US\$ 0.0199** | **0/12 (0.0%)** `[0–24%]` | **N/A (0/12 observed)** | 3/12 (25.0%) | **US\$ 0.0796** |
+| Model (`--use-sage-attention`) | Warm new-prompt time | Marginal GPU+disk cost / clip | Blind Commercial-Usable (`subj=1 & mot=2`, 95% CI) | Strict: and no other people in frame | **Marginal GPU Cost / Usable Take** | Blind Acceptable+ (`subj=1 & mot>=1 & cam>=1`) | Marginal GPU Cost / Acceptable+ Take |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **LTX-2.5 distilled int8** (with stereo audio) | 26.3 s | **US\$ 0.0047** | **11/12 (91.7%)** `[65–99%]` | **11/12** | **US\$ 0.0052** | 12/12 (100.0%) | **US\$ 0.0047** |
+| **Wan 2.2 A14B fp8 + Lightning 4-step** | 151.2 s | **US\$ 0.0271** | **5/12 (41.7%)** `[19–68%]` | **3/12** | **US\$ 0.0651** | 8/12 (66.7%) | **US\$ 0.0407** |
+| **HunyuanVideo 1.5 720p fp16** | 760.0 s | **US\$ 0.1364** | **5/7 (71.4%)** `[36–92%]` | **4/7** | **US\$ 0.1909** | 5/7 (71.4%) | **US\$ 0.1909** |
+| **Wan 2.2 TI2V-5B fp16** | 110.9 s | **US\$ 0.0199** | **0/12 (0.0%)** `[0–24%]` | **0/12** | **N/A (0/12 observed)** | 3/12 (25.0%) | **US\$ 0.0796** |
+
+*Strict* also rejects clips with strangers in the background, which every prompt forbids and the blind rating
+missed ([correction](study-v3-2026-12-22.md#correction-2026-12-26-background-people)). Costs per take and tests use the blind column; on the strict count, a usable take
+costs US\$ 0.109 with `Wan 14B + Lightning` and US\$ 0.239 with `Hunyuan 1.5`. LTX-2.5 does not change.
 
 - **Why "cost per generated clip" misleads without blind rating:** `Wan 2.2 TI2V-5B` costs only
   US\$ 0.020 per raw clip, yet delivered **0/12 commercial-usable clips** in motion (`p = 0.001`

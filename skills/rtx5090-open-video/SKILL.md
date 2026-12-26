@@ -23,8 +23,8 @@ All timings below are measured on a verified **575 W RTX 5090 (`32,607 MiB`)** r
 | Use case | Recommended model | Warm time (`T_warm_prompt`) | Blind commercial pass (`subj=1 & mot=2`) | Marginal GPU cost / commercial take | Key constraint |
 |---|---|---:|---:|---:|---|
 | **Default production B-roll, full-body walking, lateral camera tracking, or ambient stereo audio** | **LTX-2.5 distilled int8** (8+3 stages) | **26.3 s** (`22.8 s` same-prompt seed sweep) | **11/12 (91.7%)** (95% CI `65–99%`) | **~US\$ 0.005** | Accept upstream `Lightricks/LTX-2.5` Community License (check commercial revenue tier). |
-| **Apache-2.0 commercial licence required (close-ups, portraits, hands/tabletop)** | **Wan 2.2 T2V-A14B fp8 + 4-step Lightning LoRA** | **151.2 s** | **5/6 (83%)** on close/medium (`5/12` overall, CI `19–68%`) | **~US\$ 0.065** | **Never use for full-body walking** (`0/3` pass — 4-step distillation leaves feet sliding in place). |
-| **Hero close-up skin texture or low-light neon reflections when time allows** | **HunyuanVideo 1.5 720p fp16** (20 steps) | **760.0 s** (12.7 min) | **5/7 (71.4%)** (95% CI `36–92%`, indistinguishable from LTX at `N=7`) | **~US\$ 0.191** | 37× costlier per take than LTX-2.5; verify Tencent jurisdictional exclusions ([NOTICE.md](https://github.com/msamoilenko/rtx5090-open-video-study/blob/main/NOTICE.md)). |
+| **Apache-2.0 commercial licence required (close-ups, portraits, hands/tabletop)** | **Wan 2.2 T2V-A14B fp8 + 4-step Lightning LoRA** | **151.2 s** | **5/6 (83%)** on close/medium (`5/12` overall, CI `19–68%`; `3/12` if strangers in the background count as a failure) | **~US\$ 0.065** | **Never use for full-body walking** (`0/3` pass — 4-step distillation leaves feet sliding in place). |
+| **Hero close-up skin texture or low-light neon reflections when time allows** | **HunyuanVideo 1.5 720p fp16** (20 steps) | **760.0 s** (12.7 min) | **5/7 (71.4%)** (95% CI `36–92%`, indistinguishable from LTX at `N=7`; `4/7` if strangers in the background count as a failure) | **~US\$ 0.191** | 37× costlier per take than LTX-2.5; verify Tencent jurisdictional exclusions ([NOTICE.md](https://github.com/msamoilenko/rtx5090-open-video-study/blob/main/NOTICE.md)). |
 | **Low-volume (< 15 clips/mo), 1080p+, or lip-sync dialogue** | **Commercial API / subscription** | — | — | — | 39–118 GB weight downloads outweigh GPU savings on tiny one-off jobs ([costs.md](https://github.com/msamoilenko/rtx5090-open-video-study/blob/main/docs/costs.md)). |
 
 > **Trap — do not pick `Wan 2.2 TI2V-5B fp16` from static keyframes:** it looks sharp on still
@@ -66,8 +66,8 @@ All timings below are measured on a verified **575 W RTX 5090 (`32,607 MiB`)** r
 
 Free-form prompts routinely cause 4-step distilled models (`Wan 14B + Lightning`) to duplicate
 subjects. Use explicit positive + negative counting and single-shot camera constraints. In Study v3 the main
-subject was not duplicated in any of 43 clips, but at least 6 still had strangers in the background, so check
-for them:
+subject was not duplicated in any of 43 clips, but 7 still had strangers in the background (6 of them `Wan 14B +
+Lightning`), so check for them:
 
 ```text
 Single continuous 5-second shot, <35|50|85>mm lens, <framing & lighting>. Exactly one person in frame: <subject, age, hair, wardrobe>, <concrete physical action & environment layout>. <Explicit camera movement, e.g. camera tracks laterally at matching pace>. Natural skin texture, realistic physics and motion blur. No cuts, no on-screen text, no extra limbs, no other people.

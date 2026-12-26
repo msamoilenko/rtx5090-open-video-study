@@ -40,12 +40,16 @@ nomes de arquivos ou grades, os **43 clipes** foram padronizados em MP4s mudos `
 revelar o modelo pela resolução) e **avaliados às cegas em loop** em 4 cenas de estresse × 3 seeds
 (`42, 1234, 2026`).
 
-| Modelo (`--use-sage-attention`) | Clipes (`N`) | `T_cold` (processo limpo) | `T_warm_prompt` (novo prompt) | `T_warm_seed` (mesmo prompt) | Pico VRAM (`warm_prompt` / `warm_seed`) | Custo GPU warm / clipe | Aprovação Comercial Cega (`suj=1 & mov=2`, IC 95%) | **Custo Marginal GPU / Take Comercial** |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **LTX-2.5 distilled int8** (+ áudio estéreo) | 12 | 64,7 s | **26,3 s** | 22,8 s | `31,2 / 28,0–29,0 GiB` | US\$ 0,0047 | **11/12 (91,7%)** `[65–99%]` | **US\$ 0,0052** (`28,7 s` GPU) |
-| **Wan 2.2 A14B fp8 + Lightning 4-step** | 12 | 161,5 s | **151,2 s** | 151,0 s | `29,3–29,8 / 24,2–25,5 GiB` | US\$ 0,0271 | **5/12 (41,7%)** `[19–68%]` | **US\$ 0,0651** (`6,0 min` GPU) |
-| **HunyuanVideo 1.5 720p fp16** | 7 | 771,6 s | **760,0 s** | 759,2 s | `31,3 / 31,3 GiB` | US\$ 0,1364 | **5/7 (71,4%)** `[36–92%]` | **US\$ 0,1909** (`17,7 min` GPU) |
-| **Wan 2.2 TI2V-5B fp16** | 12 | 120,2 s | **110,9 s** | 110,7 s | `27,7–29,0 / 24,6–25,7 GiB` | US\$ 0,0199 | **0/12 (0,0%)** `[0–24%]` | **N/D — 0/12 observado** (`US$ 0,0796` c/ `mov>=1 & cam>=1`) |
+| Modelo (`--use-sage-attention`) | Clipes (`N`) | `T_cold` (processo limpo) | `T_warm_prompt` (novo prompt) | `T_warm_seed` (mesmo prompt) | Pico VRAM (`warm_prompt` / `warm_seed`) | Custo GPU warm / clipe | Aprovação Comercial Cega (`suj=1 & mov=2`, IC 95%) | Estrito: e sem outras pessoas em cena | **Custo Marginal GPU / Take Comercial** |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **LTX-2.5 distilled int8** (+ áudio estéreo) | 12 | 64,7 s | **26,3 s** | 22,8 s | `31,2 / 28,0–29,0 GiB` | US\$ 0,0047 | **11/12 (91,7%)** `[65–99%]` | **11/12** | **US\$ 0,0052** (`28,7 s` GPU) |
+| **Wan 2.2 A14B fp8 + Lightning 4-step** | 12 | 161,5 s | **151,2 s** | 151,0 s | `29,3–29,8 / 24,2–25,5 GiB` | US\$ 0,0271 | **5/12 (41,7%)** `[19–68%]` | **3/12** | **US\$ 0,0651** (`6,0 min` GPU) |
+| **HunyuanVideo 1.5 720p fp16** | 7 | 771,6 s | **760,0 s** | 759,2 s | `31,3 / 31,3 GiB` | US\$ 0,1364 | **5/7 (71,4%)** `[36–92%]` | **4/7** | **US\$ 0,1909** (`17,7 min` GPU) |
+| **Wan 2.2 TI2V-5B fp16** | 12 | 120,2 s | **110,9 s** | 110,7 s | `27,7–29,0 / 24,6–25,7 GiB` | US\$ 0,0199 | **0/12 (0,0%)** `[0–24%]` | **0/12** | **N/D — 0/12 observado** (`US$ 0,0796` c/ `mov>=1 & cam>=1`) |
+
+*Estrito* também reprova clipes com estranhos ao fundo, que todos os prompts proíbem e a avaliação cega
+deixou passar ([correção](docs/study-v3-2026-12-22.md#correction-2026-12-26-background-people)). Custos por take e testes usam a coluna cega; na contagem estrita, um take
+aproveitável custa US\$ 0,109 no `Wan 14B + Lightning` e US\$ 0,239 no `Hunyuan 1.5`. O LTX-2.5 não muda.
 
 Matriz completa por cena (`s1_portrait`, `s2_hands`, `s3_walk`, `s4_night`), tempos por nó via
 WebSocket (`Text Encoder` / `Sampler` / `VAE`) e loudness em LUFS (`ebur128`):
@@ -66,8 +70,8 @@ WebSocket (`Text Encoder` / `Sampler` / `VAE`) e loudness em LUFS (`ebur128`):
    aceitável+) em mãos com xícara (`s2_hands`), gerando áudio estéreo nativo (`mediana
    -37,5 LUFS`).
 3. **Com contagem prescritiva (`"Exactly one person in frame ... no other people"`), o sujeito principal
-   não saiu duplicado em nenhum dos 43 clipes, mas `no other people` nem sempre foi obedecido:** pelo
-   menos 6 clipes (5 do `Wan 14B + Lightning`, 1 do `Hunyuan`) têm estranhos ao fundo
+   não saiu duplicado em nenhum dos 43 clipes, mas `no other people` nem sempre foi obedecido:**
+   7 clipes (6 do `Wan 14B + Lightning`, 1 do `Hunyuan`) têm estranhos ao fundo
    ([correção de 2026-12-26](docs/study-v3-2026-12-22.md#correction-2026-12-26-background-people)).
    O `Wan 14B + Lightning` (que duplicava mulheres nos prompts livres v1) teve `5/6` comercial em planos
    fechados/médios (`s1_portrait`, `s2_hands`), mas falhou `0/3` em locomoção de corpo inteiro

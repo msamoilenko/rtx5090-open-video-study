@@ -37,12 +37,16 @@ before each model's `cold` run). Before inspecting any filename or contact sheet
 were normalized to identical `1280×704` `8 Mbps` CBR silent MP4s (`4.76–4.84 MiB`, metadata
 stripped; `8 px` top/bottom crop on `720p` Hunyuan to prevent aspect-ratio unblinding) and **scored blind in loop playback** across 4 stress-test scenes × 3 seeds (`42, 1234, 2026`).
 
-| Model (`--use-sage-attention`) | Clips (`N`) | `T_cold` (fresh process) | `T_warm_prompt` (new prompt) | `T_warm_seed` (same prompt) | Peak VRAM (`warm_prompt` / `warm_seed`) | Warm GPU cost / clip | Blind Commercial-Usable (`subj=1 & mot=2`, 95% CI) | **Marginal GPU Cost / Commercial-Usable Take** |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **LTX-2.5 distilled int8** (+ stereo audio) | 12 | 64.7 s | **26.3 s** | 22.8 s | `31.2 / 28.0–29.0 GiB` | US\$ 0.0047 | **11/12 (91.7%)** `[65–99%]` | **US\$ 0.0052** (`28.7 s` GPU) |
-| **Wan 2.2 A14B fp8 + Lightning 4-step** | 12 | 161.5 s | **151.2 s** | 151.0 s | `29.3–29.8 / 24.2–25.5 GiB` | US\$ 0.0271 | **5/12 (41.7%)** `[19–68%]` | **US\$ 0.0651** (`6.0 min` GPU) |
-| **HunyuanVideo 1.5 720p fp16** | 7 | 771.6 s | **760.0 s** | 759.2 s | `31.3 / 31.3 GiB` | US\$ 0.1364 | **5/7 (71.4%)** `[36–92%]` | **US\$ 0.1909** (`17.7 min` GPU) |
-| **Wan 2.2 TI2V-5B fp16** | 12 | 120.2 s | **110.9 s** | 110.7 s | `27.7–29.0 / 24.6–25.7 GiB` | US\$ 0.0199 | **0/12 (0.0%)** `[0–24%]` | **N/A — 0/12 observed** (`US$ 0.0796` @ `mot>=1 & cam>=1`) |
+| Model (`--use-sage-attention`) | Clips (`N`) | `T_cold` (fresh process) | `T_warm_prompt` (new prompt) | `T_warm_seed` (same prompt) | Peak VRAM (`warm_prompt` / `warm_seed`) | Warm GPU cost / clip | Blind Commercial-Usable (`subj=1 & mot=2`, 95% CI) | Strict: and no other people in frame | **Marginal GPU Cost / Commercial-Usable Take** |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **LTX-2.5 distilled int8** (+ stereo audio) | 12 | 64.7 s | **26.3 s** | 22.8 s | `31.2 / 28.0–29.0 GiB` | US\$ 0.0047 | **11/12 (91.7%)** `[65–99%]` | **11/12** | **US\$ 0.0052** (`28.7 s` GPU) |
+| **Wan 2.2 A14B fp8 + Lightning 4-step** | 12 | 161.5 s | **151.2 s** | 151.0 s | `29.3–29.8 / 24.2–25.5 GiB` | US\$ 0.0271 | **5/12 (41.7%)** `[19–68%]` | **3/12** | **US\$ 0.0651** (`6.0 min` GPU) |
+| **HunyuanVideo 1.5 720p fp16** | 7 | 771.6 s | **760.0 s** | 759.2 s | `31.3 / 31.3 GiB` | US\$ 0.1364 | **5/7 (71.4%)** `[36–92%]` | **4/7** | **US\$ 0.1909** (`17.7 min` GPU) |
+| **Wan 2.2 TI2V-5B fp16** | 12 | 120.2 s | **110.9 s** | 110.7 s | `27.7–29.0 / 24.6–25.7 GiB` | US\$ 0.0199 | **0/12 (0.0%)** `[0–24%]` | **0/12** | **N/A — 0/12 observed** (`US$ 0.0796` @ `mot>=1 & cam>=1`) |
+
+*Strict* also rejects clips with strangers in the background, which every prompt forbids and the blind rating
+missed ([correction](docs/study-v3-2026-12-22.md#correction-2026-12-26-background-people)). Costs per take and tests use the blind column; on the strict count, a usable take
+costs US\$ 0.109 with `Wan 14B + Lightning` and US\$ 0.239 with `Hunyuan 1.5`. LTX-2.5 does not change.
 
 Full per-scene matrix (`s1_portrait`, `s2_hands`, `s3_walk`, `s4_night`), WebSocket per-node
 phase breakdown (`Text Encoder` vs `Sampler` vs `VAE`), and `ebur128` LUFS audio telemetry:
@@ -63,7 +67,7 @@ phase breakdown (`Text Encoder` vs `Sampler` vs `VAE`), and `ebur128` LUFS audio
    audio (`median -37.5 LUFS`).
 3. **With prescriptive subject counting (`"Exactly one person in frame ... no other people"`) the main
    subject was not duplicated in any of the 43 clips, but `no other people` was not always obeyed:**
-   at least 6 clips (5 `Wan 14B + Lightning`, 1 `Hunyuan`) show strangers in the background
+   7 clips (6 `Wan 14B + Lightning`, 1 `Hunyuan`) show strangers in the background
    ([correction, 2026-12-26](docs/study-v3-2026-12-22.md#correction-2026-12-26-background-people)).
    `Wan 14B + Lightning` (which duplicated subjects in free-form v1 prompts) was rated `5/6`
    commercial on close/medium shots (`s1_portrait`, `s2_hands`), failing specifically on

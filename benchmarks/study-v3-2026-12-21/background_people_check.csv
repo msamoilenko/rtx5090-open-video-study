@@ -1,0 +1,44 @@
+blind_id,model,scene,seed,other_people,where
+s1_portrait_01_a75587dd,wan14b_lightning,s1_portrait,1234,1,"person in blue behind the leaves, left"
+s1_portrait_02_f904e7c3,wan14b_lightning,s1_portrait,2026,0,
+s1_portrait_03_3b69af1f,wan14b_lightning,s1_portrait,42,1,several people on the far lawn
+s1_portrait_04_3684b37f,hunyuan15,s1_portrait,2026,0,
+s1_portrait_05_e46c4f27,hunyuan15,s1_portrait,1234,0,
+s1_portrait_06_3409b1b5,wan5b,s1_portrait,1234,0,
+s1_portrait_07_cc8de3dd,wan5b,s1_portrait,42,0,
+s1_portrait_08_0da89ab3,wan5b,s1_portrait,2026,0,
+s1_portrait_09_b979b83e,ltx25,s1_portrait,42,0,
+s1_portrait_10_d1701adb,ltx25,s1_portrait,2026,0,
+s1_portrait_11_34eafba0,hunyuan15,s1_portrait,42,0,
+s1_portrait_12_5c4287ef,ltx25,s1_portrait,1234,0,
+s2_hands_13_a7cff0da,wan5b,s2_hands,42,0,
+s2_hands_14_6083bf0c,ltx25,s2_hands,42,0,
+s2_hands_15_dfba2ba9,wan14b_lightning,s2_hands,1234,0,
+s2_hands_16_8e344224,ltx25,s2_hands,1234,0,
+s2_hands_17_02163ba1,hunyuan15,s2_hands,1234,0,
+s2_hands_18_256fae12,wan14b_lightning,s2_hands,42,0,
+s2_hands_19_47376924,hunyuan15,s2_hands,42,0,
+s2_hands_20_ae688c73,wan5b,s2_hands,1234,0,
+s2_hands_21_cdc0f615,wan14b_lightning,s2_hands,2026,0,
+s2_hands_22_00fa86a0,wan5b,s2_hands,2026,0,
+s2_hands_23_f3ca2df5,ltx25,s2_hands,2026,0,
+s3_walk_24_f30d950b,ltx25,s3_walk,2026,0,
+s3_walk_25_1a5c4de8,wan14b_lightning,s3_walk,42,1,"people on the far beach, right"
+s3_walk_26_ff322699,wan5b,s3_walk,2026,0,
+s3_walk_27_5d1dfc65,wan5b,s3_walk,42,0,
+s3_walk_28_109f44e6,ltx25,s3_walk,42,0,
+s3_walk_29_cb61e5ed,wan14b_lightning,s3_walk,2026,0,
+s3_walk_30_6ebdfe0f,wan5b,s3_walk,1234,0,
+s3_walk_31_a00a80b6,hunyuan15,s3_walk,42,0,
+s3_walk_32_1857ab53,wan14b_lightning,s3_walk,1234,0,
+s3_walk_33_a2d4f344,ltx25,s3_walk,1234,0,
+s4_night_34_311ac360,wan14b_lightning,s4_night,2026,1,"person at the doorway, left"
+s4_night_35_877a7504,ltx25,s4_night,42,0,
+s4_night_36_cbba8d83,ltx25,s4_night,1234,0,
+s4_night_37_cf83283d,wan5b,s4_night,42,0,
+s4_night_38_86e425bc,hunyuan15,s4_night,42,1,hooded person entering right
+s4_night_39_290a8b80,wan5b,s4_night,2026,0,
+s4_night_40_37363fc5,wan14b_lightning,s4_night,42,1,"seated person and pedestrians, right"
+s4_night_41_0971b4a9,wan14b_lightning,s4_night,1234,1,"two pedestrians, right"
+s4_night_42_b00cc362,wan5b,s4_night,1234,0,
+s4_night_43_2041f444,ltx25,s4_night,2026,0,
