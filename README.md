@@ -68,8 +68,8 @@ identical decoded frames (ffmpeg hash of the video stream; the sound was identic
 
 ## History
 
-The December 2026 study compared LTX-2.5, two Wan 2.2 models and HunyuanVideo 1.5: 76 clips, US\$ 7.57, with every clip,
-log and receipt. Its quality ratings are the opinion of one person, the author, and are kept as such:
+The December 2026 study compared LTX-2.5, two Wan 2.2 models and HunyuanVideo 1.5: 76 clips, US\$ 7.57, with logs,
+receipts and the clips, except those from HunyuanVideo 1.5, removed because of its [licence](NOTICE.md). Its quality ratings are the opinion of one person, the author, and are kept as such:
 **[docs/history-2026-12.md](docs/history-2026-12.md)** · [full report](docs/study-v3-2026-12-22.md) · [methodology](docs/methodology.md).
 
 ---
@@ -78,7 +78,7 @@ log and receipt. Its quality ratings are the opinion of one person, the author, 
 
 ```text
 benchmarks/study-v3-2026-12-21/  CONTROLLED STUDY v3: prompts.json, host_preflight.json,
-                                 checkpoints_sha256.json, 43 clips, four 2x2 comparison MP4s,
+                                 checkpoints_sha256.json, 36 clips,
                                  contactsheets/, results.csv, ltx_audio_metrics.csv,
                                  blind_scorecard_raw.csv, blind_scores_unblinded.csv,
                                  results/ (WebSocket node JSONs + 500 ms VRAM CSVs), final/, logs/
@@ -113,7 +113,7 @@ logs/                            raw ComfyUI log from the exploratory night sess
    **This spends real money.** The current runner completed one full rental on 2026-12-26 and destroyed the machine at
    the end. Its emergency shutdowns, for a run that hangs, were not triggered on a real rental. Watch the Vast.ai
    console, and confirm at the end that no instance is left running.
-   *(Automatically selects a `verified` `>= 575 W` RTX 5090, validates PCIe H2D + SageAttention + ComfyUI startup, downloads & SHA-256 verifies all 17 checkpoints, runs `cold` / `warm_new_prompt` / `warm_same_prompt` with WebSocket telemetry, copies every clip incrementally, confirms `instances: null`, and builds `blind_eval/review.html`. Use `make_blind_pack.py prepare benchmarks/study-v3-2026-12-21 --reuse-key` to reconstruct the exact committed blind pack for a second rater.)*
+   *(Automatically selects a `verified` `>= 575 W` RTX 5090, validates PCIe H2D + SageAttention + ComfyUI startup, downloads & SHA-256 verifies all 17 checkpoints, runs `cold` / `warm_new_prompt` / `warm_same_prompt` with WebSocket telemetry, copies every clip incrementally, confirms `instances: null`, and builds `blind_eval/review.html`.)*
 5. Score the blind pack in your browser and unblind:
    `python3 scripts/make_blind_pack.py score benchmarks/my-rerun ~/Downloads/SCORECARD.csv --rater yourname`
 6. Recompute the statistics (works on the published v3 CSVs too):

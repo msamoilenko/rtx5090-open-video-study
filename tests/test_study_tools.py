@@ -870,6 +870,19 @@ class LivingGuide(unittest.TestCase):
             "results_ltx25.csv", "ltx25_sessions.json")})
         self.assertNotIn("minimax", (ROOT / d / "results_ltx25.csv").read_text())
 
+    def test_no_hunyuan_media_and_no_broken_links(self):
+        out = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\n")
+        media = [n for n in out if re.search(r"\.(mp4|png|jpe?g|gif|webp)$", n) and (ROOT / n).exists()]
+        self.assertGreater(len(media), 100)
+        self.assertEqual([n for n in media if re.search("hunyuan|2x2|video_wall", n, re.I)], [])
+        broken = []
+        for n in out:
+            if n.endswith(".md") and not n.startswith("docs/reference/") and (ROOT / n).exists():
+                for link in re.findall(r'(?:\]\(|src="|href=")(?!https?:|#|mailto:)([^)"#\s]+)', (ROOT / n).read_text(encoding="utf-8")):
+                    if not ((ROOT / n).parent / link).exists():
+                        broken.append((n, link))
+        self.assertEqual(broken, [])
+
 
 if __name__ == "__main__":
     unittest.main()

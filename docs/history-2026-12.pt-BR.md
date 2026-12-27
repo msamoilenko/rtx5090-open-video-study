@@ -1,19 +1,18 @@
 # Estudo de dezembro de 2026, como foi publicado
 
-Mantido sem mudanças a partir do README de 2026-12-26. **As notas de qualidade abaixo são a opinião de uma pessoa, o autor.**
+Texto e números mantidos do README de 2026-12-26. Imagens, clipes e comparativos com o HunyuanVideo 1.5 foram retirados
+nesse dia, porque a licença não permite exibir os vídeos na União Europeia, no Reino Unido e na Coreia do Sul
+([NOTICE](../NOTICE.md)). Por isso, links e comandos que precisam dos 43 clipes, como refazer o pacote cego, não funcionam
+mais nesta versão.
+
+ **As notas de qualidade abaixo são a opinião de uma pessoa, o autor.**
 O guia não dá mais nota a clipes: veja o [README](../README.pt-BR.md) e o [protocolo de atualização](update-protocol.md) (em inglês).
 
-<p align="center">
-  <a href="study-v3-2026-12-22.md">
-    <img src="assets/v3_hero_video_wall.gif" alt="Estudo v3 Texto para Vídeo Open-Weights na RTX 5090 — Video Wall 2x2 nas 4 cenas" width="100%">
-  </a>
-</p>
-
-| `s1_portrait` — Retrato 85 mm Golden Hour ([MP4 2×2](../benchmarks/study-v3-2026-12-21/v3_comparison_s1_portrait_s42_2x2.mp4)) | `s2_hands` — Mãos & Xícara 50 mm ([MP4 2×2](../benchmarks/study-v3-2026-12-21/v3_comparison_s2_hands_s42_2x2.mp4)) |
+| Retrato | Mãos |
 |---|---|
-| [![s1_portrait 4x6 grid](../benchmarks/study-v3-2026-12-21/contactsheets/v3_grid_s1_portrait_s42.jpg)](../benchmarks/study-v3-2026-12-21/v3_comparison_s1_portrait_s42_2x2.mp4) | [![s2_hands 4x6 grid](../benchmarks/study-v3-2026-12-21/contactsheets/v3_grid_s2_hands_s42.jpg)](../benchmarks/study-v3-2026-12-21/v3_comparison_s2_hands_s42_2x2.mp4) |
-| **`s3_walk` — Caminhada na Praia 35 mm ([MP4 2×2](../benchmarks/study-v3-2026-12-21/v3_comparison_s3_walk_s42_2x2.mp4))** | **`s4_night` — Noite de Chuva & Neon 35 mm ([MP4 2×2](../benchmarks/study-v3-2026-12-21/v3_comparison_s4_night_s42_2x2.mp4))** |
-| [![s3_walk 4x6 grid](../benchmarks/study-v3-2026-12-21/contactsheets/v3_grid_s3_walk_s42.jpg)](../benchmarks/study-v3-2026-12-21/v3_comparison_s3_walk_s42_2x2.mp4) | [![s4_night 4x6 grid](../benchmarks/study-v3-2026-12-21/contactsheets/v3_grid_s4_night_s42.jpg)](../benchmarks/study-v3-2026-12-21/v3_comparison_s4_night_s42_2x2.mp4) |
+| [![s1_portrait](../benchmarks/study-v3-2026-12-21/contactsheets/v3_grid_s1_portrait_s42.jpg)](../benchmarks/study-v3-2026-12-21/contactsheets/v3_grid_s1_portrait_s42.jpg) | [![s2_hands](../benchmarks/study-v3-2026-12-21/contactsheets/v3_grid_s2_hands_s42.jpg)](../benchmarks/study-v3-2026-12-21/contactsheets/v3_grid_s2_hands_s42.jpg) |
+| **Caminhada** | **Noite** |
+| [![s3_walk](../benchmarks/study-v3-2026-12-21/contactsheets/v3_grid_s3_walk_s42.jpg)](../benchmarks/study-v3-2026-12-21/contactsheets/v3_grid_s3_walk_s42.jpg) | [![s4_night](../benchmarks/study-v3-2026-12-21/contactsheets/v3_grid_s4_night_s42.jpg)](../benchmarks/study-v3-2026-12-21/contactsheets/v3_grid_s4_night_s42.jpg) |
 
 ---
 

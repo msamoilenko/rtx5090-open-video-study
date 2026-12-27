@@ -67,8 +67,8 @@ do ffmpeg no fluxo de vídeo; o som foi idêntico em 9). Evidência: [linhas do 
 
 ## Histórico
 
-O estudo de dezembro de 2026 comparou LTX-2.5, dois Wan 2.2 e o HunyuanVideo 1.5: 76 clipes, US\$ 7,57, com todos os
-clipes, logs e recibos. As notas de qualidade são a opinião de uma pessoa, o autor, e ficam guardadas como tal:
+O estudo de dezembro de 2026 comparou LTX-2.5, dois Wan 2.2 e o HunyuanVideo 1.5: 76 clipes, US\$ 7,57, com logs,
+recibos e os clipes, menos os do HunyuanVideo 1.5, retirados por causa da [licença](NOTICE.md). As notas de qualidade são a opinião de uma pessoa, o autor, e ficam guardadas como tal:
 **[docs/history-2026-12.pt-BR.md](docs/history-2026-12.pt-BR.md)** · [relatório completo (EN)](docs/study-v3-2026-12-22.md) · [metodologia (EN)](docs/methodology.md).
 
 ---
@@ -77,7 +77,7 @@ clipes, logs e recibos. As notas de qualidade são a opinião de uma pessoa, o a
 
 ```text
 benchmarks/study-v3-2026-12-21/  ESTUDO CONTROLADO v3: prompts.json, host_preflight.json,
-                                 checkpoints_sha256.json, 43 clipes, quatro comparativos 2x2 MP4,
+                                 checkpoints_sha256.json, 36 clipes,
                                  contactsheets/, results.csv, ltx_audio_metrics.csv,
                                  blind_scorecard_raw.csv, blind_scores_unblinded.csv,
                                  results/ (JSONs por nó via WebSocket + CSVs VRAM 500 ms), final/, logs/
@@ -112,7 +112,7 @@ logs/                            log bruto do ComfyUI da sessão noturna v1
    **Isto gasta dinheiro real.** A versão atual completou um aluguel inteiro em 2026-12-26 e destruiu a máquina no fim.
    Os desligamentos de emergência, para uma corrida que trava, não foram acionados em aluguel real. Acompanhe o console
    da Vast.ai e confirme no fim que nenhuma instância ficou ligada.
-5. Avalie o pacote cego no navegador (`blind_eval/review.html`; use `make_blind_pack.py prepare benchmarks/study-v3-2026-12-21 --reuse-key` para recriar exatamente os mesmos 43 MP4s cegos para um 2º avaliador) e destrave as métricas:
+5. Avalie o pacote cego no navegador (`blind_eval/review.html`) e destrave as métricas:
    `python3 scripts/make_blind_pack.py score benchmarks/my-rerun ~/Downloads/SCORECARD.csv --rater seunome`
 6. Recalcule as estatísticas (funciona também nos CSVs publicados do v3):
    `python3 scripts/analyze_scores.py benchmarks/study-v3-2026-12-21 benchmarks/study-v3-2026-12-21/blind_scores_unblinded.csv`

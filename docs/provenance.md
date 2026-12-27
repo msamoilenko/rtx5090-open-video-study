@@ -13,6 +13,8 @@ Included in the published tree:
   manifest (`checkpoints_sha256.json`), committed blind-evaluation key & browser rater
   (`benchmarks/study-v3-2026-12-21/blind_eval/{.sealed_key.json,review.html,SCORECARD_TEMPLATE.csv}`),
   and upstream UI + converted API templates (`benchmarks/night-2026-12-21/workflows/`)
+- *Changed on 2026-12-26:* the 11 HunyuanVideo 1.5 clips, their frames and every comparison showing them were
+  removed because of the model's licence ([NOTICE](../NOTICE.md)). The list below describes the original publication.
 - All 76 generated MP4 clips (`43` Study v3 + `17` exploratory v1/v2 + `16` attention A/B), synchronized `2×2` and
   side-by-side comparison MP4s, contact sheets (`benchmarks/*/contactsheets/`), and Study v3 raw
   and unblinded blind-evaluation scorecards (`blind_scorecard_raw.csv`,
@@ -22,8 +24,7 @@ Included in the published tree:
   (`docs/assets/v3_session_*.png`, with macOS EXIF/XMP chunks and the third-party Vast host IPv4
   stripped)
 - Sanitized automation, blind-pack, and download scripts (`scripts/`), installable agent runbook
-  (`skills/rtx5090-open-video/SKILL.md`), auto-looping hero video wall
-  (`docs/assets/v3_hero_video_wall.gif`), plus upstream Comfy-Org reference material and MIT
+  (`skills/rtx5090-open-video/SKILL.md`), plus upstream Comfy-Org reference material and MIT
   licence notice (`docs/reference/`)
 
 Deliberately excluded before publication:
