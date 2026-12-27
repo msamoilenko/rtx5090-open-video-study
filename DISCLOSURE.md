@@ -19,7 +19,8 @@ the READMEs until 2026-12-26, when it was removed.
 - **Marcelo Samoilenko** is the founder/owner of:
   - **Infinity Retouch** (https://infinityretouch.com/?utm_source=github&utm_medium=disclosure&utm_campaign=rtx5090_video_study) — commercial photo-retouching & AI imaging tools;
   - **Winserv** (https://winserv.com.br/?utm_source=github&utm_medium=disclosure&utm_campaign=rtx5090_video_study) — IT infrastructure & engineering (*Winserv Tecnologia da Informação*);
-  - **Sibele Costa** (https://sibelecosta.com.br/?utm_source=github&utm_medium=disclosure&utm_campaign=rtx5090_video_study) — commercial photography studio whose real-world production workflow informs our visual and motion quality evaluations.
+  - **Sibele Costa** (https://sibelecosta.com.br/?utm_source=github&utm_medium=disclosure&utm_campaign=rtx5090_video_study) — commercial photography studio. It took no part in the study: the December 2026 ratings
+    are the author's alone.
 - No product or service from Infinity Retouch, Winserv, or Sibele Costa is sold or benchmarked in
   this repository; any external article or video connecting them will state the relationship
   explicitly.

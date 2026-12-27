@@ -1,6 +1,6 @@
 # Quanto custa vídeo por IA? Um guia vivo, com os clipes para você julgar
 
-**Autor:** Marcelo Samoilenko ([GitHub @msamoilenko](https://github.com/msamoilenko) · [Winserv](https://winserv.com.br/?utm_source=github&utm_medium=readme_pt&utm_campaign=rtx5090_video_study) — infraestrutura de TI · [Infinity Retouch](https://infinityretouch.com/?utm_source=github&utm_medium=readme_pt&utm_campaign=rtx5090_video_study) — software de retoque & IA · QA em estúdio comercial com [Sibele Costa](https://sibelecosta.com.br/?utm_source=github&utm_medium=readme_pt&utm_campaign=rtx5090_video_study))
+**Autor:** Marcelo Samoilenko ([GitHub @msamoilenko](https://github.com/msamoilenko) · [Winserv](https://winserv.com.br/?utm_source=github&utm_medium=readme_pt&utm_campaign=rtx5090_video_study) — infraestrutura de TI · [Infinity Retouch](https://infinityretouch.com/?utm_source=github&utm_medium=readme_pt&utm_campaign=rtx5090_video_study) — software de retoque & IA)
 
 **Última atualização: 2026-12-26.** Os mesmos quatro prompts para cada modelo, quanto cada clipe custou em dólar e os
 próprios clipes. Este guia não aponta o melhor modelo: ele mede o custo, e você julga o resultado.

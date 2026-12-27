@@ -1,6 +1,6 @@
 # What does AI video cost? A living guide with the clips to judge
 
-**Author:** Marcelo Samoilenko ([GitHub @msamoilenko](https://github.com/msamoilenko) · [Infinity Retouch](https://infinityretouch.com/?utm_source=github&utm_medium=readme&utm_campaign=rtx5090_video_study) — photo & AI tools · [Winserv](https://winserv.com.br/?utm_source=github&utm_medium=readme&utm_campaign=rtx5090_video_study) — IT infrastructure · commercial studio QA with [Sibele Costa](https://sibelecosta.com.br/?utm_source=github&utm_medium=readme&utm_campaign=rtx5090_video_study))
+**Author:** Marcelo Samoilenko ([GitHub @msamoilenko](https://github.com/msamoilenko) · [Infinity Retouch](https://infinityretouch.com/?utm_source=github&utm_medium=readme&utm_campaign=rtx5090_video_study) — photo & AI tools · [Winserv](https://winserv.com.br/?utm_source=github&utm_medium=readme&utm_campaign=rtx5090_video_study) — IT infrastructure)
 
 **Last updated: 2026-12-26.** Same four prompts for every model, the dollars each clip cost, and the clips
 themselves. This guide does not name a best model: it measures cost, and you judge the result.
